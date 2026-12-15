@@ -1,6 +1,6 @@
 "use strict";
-var CACHE = "money-overview-v5";
-var ASSETS = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg", "./icon-192.png", "./icon-512.png"];
+var CACHE = "money-overview-v6";
+var ASSETS = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg"];
 self.addEventListener("install", function (event) {
   event.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(ASSETS); }).then(function () { return self.skipWaiting(); }));
 });
@@ -11,10 +11,15 @@ self.addEventListener("activate", function (event) {
 });
 self.addEventListener("fetch", function (event) {
   if (event.request.method !== "GET") return;
+  var url = new URL(event.request.url);
+  /* Same-origin only: never cache Google sign-in or Drive backup traffic. */
+  if (url.origin !== self.location.origin) return;
   event.respondWith(
     fetch(event.request).then(function (res) {
-      var copy = res.clone();
-      caches.open(CACHE).then(function (c) { c.put(event.request, copy); });
+      if (res.ok && res.type === "basic") {
+        var copy = res.clone();
+        caches.open(CACHE).then(function (c) { c.put(event.request, copy); });
+      }
       return res;
     }).catch(function () { return caches.match(event.request, { ignoreSearch: true }); })
   );

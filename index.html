@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-title" content="Money Overview">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon.svg">
 <link rel="manifest" href="manifest.webmanifest">
 <title>Money Overview Private</title>
 <style>
@@ -350,32 +350,129 @@ var SEED_STATE = {
 
 /* ---------- Saving on this phone ---------- */
 function cloneData(obj){ return JSON.parse(JSON.stringify(obj)); }
+function isValidDateKey(v){
+  if (typeof v !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(v)) return false;
+  var d = new Date(v + "T00:00:00");
+  return !isNaN(d.getTime()) && todayKey(d) === v;
+}
+function cleanCents(v, allowNull, allowNegative){
+  if (v == null) return allowNull ? null : 0;
+  var n = Number(v);
+  if (!Number.isFinite(n)) return allowNull ? null : 0;
+  n = Math.round(n);
+  if (!allowNegative && n < 0) n = 0;
+  return Math.max(-100000000000, Math.min(100000000000, n));
+}
+function cleanText(v, max){
+  return typeof v === "string" ? v.slice(0, max || 200) : "";
+}
+function cleanId(v, fallback){
+  var n = Number(v);
+  return Number.isFinite(n) && n > 0 ? Math.floor(n) : fallback;
+}
+function dedupeIds(list){
+  var seen = {}, next = 1;
+  list.forEach(function(x){ if (x.id >= next) next = x.id + 1; });
+  list.forEach(function(x){
+    if (seen[x.id]) x.id = next++;
+    seen[x.id] = true;
+  });
+  return list;
+}
 function normalizeState(data){
-  if (!data || typeof data !== "object") return null;
-  var arrays = ["bills","income","payments","deductions","maintenance","statements"];
-  for (var i = 0; i < arrays.length; i++){
-    if (!Array.isArray(data[arrays[i]])) return null;
-  }
-  if (!data.settings || typeof data.settings !== "object") return null;
-  if (!data.truck || typeof data.truck !== "object") return null;
+  if (!data || typeof data !== "object" || Array.isArray(data)) return null;
   var merged = cloneData(SEED_STATE);
-  arrays.forEach(function(key){ merged[key] = data[key]; });
+  var arr = function(k){ return Array.isArray(data[k]) ? data[k] : []; };
+  merged.bills = dedupeIds(arr("bills").filter(function(b){
+    return b && typeof b === "object" && cleanText(b.name,120).trim();
+  }).map(function(b,i){
+    return {id:cleanId(b.id,i+1), name:cleanText(b.name,120).trim(),
+      section:["personal","family","business"].indexOf(b.section)>=0?b.section:"personal",
+      amountCents:cleanCents(b.amountCents,true,false),
+      dueDay:(Number.isFinite(Number(b.dueDay))&&Number(b.dueDay)>=1&&Number(b.dueDay)<=31)?Math.floor(Number(b.dueDay)):null,
+      startsOn:isValidDateKey(b.startsOn)?b.startsOn:null,
+      note:cleanText(b.note,200)||null};
+  }));
+  merged.income = dedupeIds(arr("income").filter(function(x){
+    return x && typeof x === "object" && isValidDateKey(x.date);
+  }).map(function(x,i){
+    var kind = x.kind === "other" ? "other" : "settlement";
+    return {id:cleanId(x.id,i+1), kind:kind,
+      label:cleanText(x.label,120)||(kind==="settlement"?"Settlement":"Other income"),
+      amountCents:cleanCents(x.amountCents,false,false), date:x.date,
+      miles:(kind==="settlement"&&Number.isFinite(Number(x.miles))&&Number(x.miles)>0)?Math.round(Number(x.miles)):null};
+  })).sort(function(a,b){return a.date<b.date?1:a.date>b.date?-1:b.id-a.id;});
+  var billIds={}; merged.bills.forEach(function(b){billIds[b.id]=true;});
+  merged.payments = arr("payments").filter(function(x){
+    return x && billIds[x.billId] && typeof x.period==="string" && /^\d{4}-\d{2}$/.test(x.period);
+  }).map(function(x){return {billId:x.billId, period:x.period};});
+  merged.deductions = dedupeIds(arr("deductions").filter(function(x){
+    return x && typeof x==="object" && isValidDateKey(x.date);
+  }).map(function(x,i){
+    return {id:cleanId(x.id,i+1), category:cleanText(x.category,80)||"Other",
+      label:cleanText(x.label,160)||cleanText(x.category,80)||"Deduction",
+      amountCents:cleanCents(x.amountCents,false,false), date:x.date,
+      note:cleanText(x.note,200)||null};
+  })).sort(function(a,b){return a.date<b.date?1:a.date>b.date?-1:b.id-a.id;});
+  merged.maintenance = dedupeIds(arr("maintenance").filter(function(x){
+    return x && typeof x==="object" && isValidDateKey(x.date);
+  }).map(function(x,i){
+    return {id:cleanId(x.id,i+1), date:x.date, type:cleanText(x.type,80)||"Maintenance",
+      costCents:cleanCents(x.costCents,false,false), note:cleanText(x.note,200)||null};
+  })).sort(function(a,b){return a.date<b.date?1:a.date>b.date?-1:b.id-a.id;});
+  merged.statements = dedupeIds(arr("statements").filter(function(x){
+    return x && typeof x==="object" && cleanText(x.account,120).trim() && isValidDateKey(x.periodEnd);
+  }).map(function(x,i){
+    return {id:cleanId(x.id,i+1), account:cleanText(x.account,120).trim(),
+      kind:["bank","prime","other"].indexOf(x.kind)>=0?x.kind:"bank",
+      periodStart:isValidDateKey(x.periodStart)?x.periodStart:null,
+      periodEnd:x.periodEnd, balanceCents:cleanCents(x.balanceCents,true,true),
+      note:cleanText(x.note,240)||null,
+      linkUrl:(typeof x.linkUrl==="string"&&/^https?:\/\//.test(x.linkUrl))?x.linkUrl.slice(0,500):null,
+      source:cleanText(x.source,60)||null};
+  })).sort(function(a,b){return a.periodEnd<b.periodEnd?1:a.periodEnd>b.periodEnd?-1:b.id-a.id;});
   if (data.budget && typeof data.budget === "object"){
     merged.budget = {
-      incomeCents: Number.isFinite(data.budget.incomeCents) ? data.budget.incomeCents : 0,
+      incomeCents: cleanCents(data.budget.incomeCents,false,false),
       categories: Array.isArray(data.budget.categories)
-        ? data.budget.categories.filter(function(c){
-            return c && typeof c.name === "string";
-          }).map(function(c, i){
-            return {id: Number.isFinite(c.id) ? c.id : i + 1, name: c.name,
-              plannedCents: Number.isFinite(c.plannedCents) ? c.plannedCents : 0,
-              spentCents: Number.isFinite(c.spentCents) ? c.spentCents : 0};
-          })
+        ? dedupeIds(data.budget.categories.filter(function(c){
+            return c && cleanText(c.name,80).trim();
+          }).map(function(c,i){
+            return {id:cleanId(c.id,i+1), name:cleanText(c.name,80).trim(),
+              plannedCents:cleanCents(c.plannedCents,false,false),
+              spentCents:cleanCents(c.spentCents,false,false)};
+          }))
         : cloneData(SEED_STATE.budget.categories)
     };
   }
-  merged.settings = Object.assign({}, SEED_STATE.settings, data.settings);
-  merged.truck = Object.assign({}, SEED_STATE.truck, data.truck);
+  var s = (data.settings && typeof data.settings==="object") ? data.settings : {};
+  var tax = Number(s.taxPercent);
+  merged.settings = {
+    bufferSavedCents: cleanCents(s.bufferSavedCents,false,false),
+    bufferGoalCents: cleanCents(s.bufferGoalCents,false,false),
+    taxPercent: Number.isFinite(tax) ? Math.max(0,Math.min(60,Math.round(tax))) : 0
+  };
+  var t = (data.truck && typeof data.truck==="object") ? data.truck : {};
+  merged.truck = {
+    truckNumber:cleanText(t.truckNumber,40), ownerCode:cleanText(t.ownerCode,40),
+    leaseStartedOn:isValidDateKey(t.leaseStartedOn)?t.leaseStartedOn:null,
+    leaseEndsOn:isValidDateKey(t.leaseEndsOn)?t.leaseEndsOn:null,
+    leasePhase1Cents:cleanCents(t.leasePhase1Cents,false,false),
+    leasePhase1Weeks:Math.max(0,Math.min(520,Math.floor(Number(t.leasePhase1Weeks))||0)),
+    leasePhase2Cents:cleanCents(t.leasePhase2Cents,false,false),
+    leasePhase2Weeks:Math.max(0,Math.min(520,Math.floor(Number(t.leasePhase2Weeks))||0)),
+    eFundCents:cleanCents(t.eFundCents,false,false),
+    performanceBondPaidCents:cleanCents(t.performanceBondPaidCents,false,false),
+    performanceBondWeeklyCents:cleanCents(t.performanceBondWeeklyCents,false,false),
+    tireFundYtdCents:cleanCents(t.tireFundYtdCents,false,false),
+    tireFundPriorCents:cleanCents(t.tireFundPriorCents,false,false),
+    currentLoad:cleanText(t.currentLoad,200)||null,
+    milesLeft:(Number.isFinite(Number(t.milesLeft))&&t.milesLeft!=null&&Number(t.milesLeft)>=0)?Math.round(Number(t.milesLeft)):null,
+    hoursLeft:cleanText(t.hoursLeft,40)||null,
+    nextStop:cleanText(t.nextStop,160)||null,
+    payrollAdvisorName:cleanText(t.payrollAdvisorName,120),
+    payrollAdvisorPhone:cleanText(t.payrollAdvisorPhone,40)
+  };
   return merged;
 }
 function loadState(){
@@ -389,18 +486,19 @@ function loadState(){
     lastSavedAt = parsed.savedAt || null;
     return restored;
   } catch (e) {
-    storageOk = false;
+    /* Corrupt saved data: start clean but keep saving enabled so the
+       next save repairs storage. Only a failed write marks it off. */
     return cloneData(SEED_STATE);
   }
 }
 function saveState(){
-  if (!storageOk) return false;
   try {
     var now = new Date().toISOString();
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify({
       version: 1, savedAt: now, data: state
     }));
     lastSavedAt = now;
+    storageOk = true;
     return true;
   } catch (e) {
     storageOk = false;
@@ -514,17 +612,20 @@ function btn(cls, text, onClick, ariaLabel){
 
 /* Formatting — identical to the app. */
 function fmt(cents){
+  if (!Number.isFinite(cents)) cents = 0;
   var sign = cents < 0 ? "−" : "";
   var abs = Math.abs(cents) / 100;
   return sign + "$" + abs.toLocaleString("en-US", {
     minimumFractionDigits: Number.isInteger(abs) ? 0 : 2, maximumFractionDigits: 2});
 }
 function fmtWhole(cents){
+  if (!Number.isFinite(cents)) cents = 0;
   var rounded = Math.round(cents / 100);
   var sign = rounded < 0 ? "−" : "";
   return sign + "$" + Math.abs(rounded).toLocaleString("en-US");
 }
 function fmtExact(cents){
+  if (!Number.isFinite(cents)) cents = 0;
   var sign = cents < 0 ? "−" : "";
   return sign + "$" + (Math.abs(cents) / 100).toLocaleString("en-US", {
     minimumFractionDigits: 2, maximumFractionDigits: 2});
@@ -548,17 +649,29 @@ function ordinal(n){
   return n + "th";
 }
 function dollarsToCents(value){
-  var n = Number.parseFloat(String(value).replace(/[$,]/g, ""));
-  if (!Number.isFinite(n) || n < 0) return null;
+  var s = String(value).trim().replace(/[$,]/g, "");
+  if (!/^\d+(\.\d{1,2})?$/.test(s)) return null;
+  var n = Number.parseFloat(s);
+  if (!Number.isFinite(n) || n > 1000000000) return null;
   return Math.round(n * 100);
 }
 function signedDollarsToCents(value){
-  var n = Number.parseFloat(String(value).replace(/[$,]/g, "").replace("−", "-"));
-  if (!Number.isFinite(n)) return null;
+  var s = String(value).trim().replace(/[$,]/g, "").replace("−", "-");
+  if (!/^-?\d+(\.\d{1,2})?$/.test(s)) return null;
+  var n = Number.parseFloat(s);
+  if (!Number.isFinite(n) || Math.abs(n) > 1000000000) return null;
   return Math.round(n * 100);
 }
+function wholeNumber(value){
+  var s = String(value).trim();
+  if (!/^\d+$/.test(s)) return null;
+  var n = Number.parseInt(s, 10);
+  return Number.isSafeInteger(n) ? n : null;
+}
 function nextId(list){
-  return list.reduce(function(m, x){ return Math.max(m, x.id); }, 0) + 1;
+  return list.reduce(function(m, x){
+    return Math.max(m, Number.isFinite(Number(x.id)) ? Number(x.id) : 0);
+  }, 0) + 1;
 }
 
 /* Math — identical to the app. */
@@ -590,13 +703,21 @@ function computeOverview(now){
   });
   var billsTotal = totals.family + totals.personal + totals.business;
   var tax = Math.round(moneyIn * state.settings.taxPercent / 100);
+  var withMiles = settlements.filter(function(i){ return i.miles > 0; });
+  var milesTotal = withMiles.reduce(function(s,i){return s+i.miles;},0);
+  var perMileCents = milesTotal > 0
+    ? withMiles.reduce(function(s,i){return s+i.amountCents;},0) / milesTotal : null;
+  var lastSettlement = settlements.slice().sort(function(a,b){
+    return a.date < b.date ? 1 : a.date > b.date ? -1 : b.id - a.id;
+  })[0] || null;
   return {
     weeklyAvgCents: Math.round(weeklyAvg), settlementCount: settlements.length,
     primeMonthlyCents: primeMonthly, otherThisMonthCents: otherThisMonth,
     moneyInCents: moneyIn, sectionTotals: totals, sectionBlankCounts: blanks,
     billsTotalCents: billsTotal, taxCents: tax,
     leftCents: moneyIn - billsTotal - tax,
-    upcomingExtraCents: upcomingExtra, upcomingFrom: upcomingFrom
+    upcomingExtraCents: upcomingExtra, upcomingFrom: upcomingFrom,
+    perMileCents: perMileCents, lastSettlement: lastSettlement
   };
 }
 function nextDue(now, limit){
@@ -659,13 +780,16 @@ function computeDeductions(now){
   };
 }
 function computeStatements(statements){
+  var sorted = statements.slice().sort(function(a,b){
+    return a.periodEnd < b.periodEnd ? 1 : a.periodEnd > b.periodEnd ? -1 : b.id - a.id;
+  });
   var latest = {}, order = [];
-  statements.forEach(function(s){
+  sorted.forEach(function(s){
     if (!latest[s.account]){ latest[s.account] = s; order.push(s.account); }
   });
   var kindOrder = {bank:0, prime:1, other:2};
   var accounts = order.map(function(a){ return latest[a]; }).sort(function(a, b){
-    return kindOrder[a.kind] - kindOrder[b.kind] || a.account.localeCompare(b.account);
+    return (kindOrder[a.kind]||2) - (kindOrder[b.kind]||2) || a.account.localeCompare(b.account);
   });
   var bank = accounts.filter(function(a){ return a.kind === "bank"; });
   return {
@@ -730,7 +854,7 @@ function setBackupStatus(msg, isError){
   settingsStatus(msg, isError);
 }
 function backupFileName(){
-  return "money-overview-backup-" + todayKey() + ".json";
+  return "money-overview-backup.json";
 }
 function sendBackupToDrive(){
   saveState();
@@ -812,6 +936,12 @@ function applyDriveBackup(parsed){
   if (!restored){ settingsStatus("That Drive file doesn't look like a Money backup.", true); return; }
   var exported = parsed.exportedAt ? new Date(parsed.exportedAt).getTime() : 0;
   var local = lastSavedAt ? new Date(lastSavedAt).getTime() : 0;
+  if (!exported && local){
+    pendingRestore = {data: restored, exportedAt: null};
+    refreshSettingsConfirm();
+    settingsStatus("Drive backup has no date. Confirm below to use it.");
+    return;
+  }
   if (exported && local && exported <= local){
     settingsStatus("Already up to date. Drive backup is not newer than this phone.");
     return;
@@ -824,7 +954,7 @@ function applyDriveBackup(parsed){
 }
 function fetchDriveBackup(token){
   settingsStatus("Checking Google Drive…");
-  var q = encodeURIComponent("name = 'money-overview-backup.json' and trashed = false");
+  var q = encodeURIComponent("name contains 'money-overview-backup' and trashed = false");
   fetch("https://www.googleapis.com/drive/v3/files?q=" + q +
       "&orderBy=modifiedTime desc&pageSize=1&fields=files(id,name,modifiedTime)",
       {headers:{Authorization:"Bearer " + token}})
@@ -835,7 +965,8 @@ function fetchDriveBackup(token){
       }
       return fetch("https://www.googleapis.com/drive/v3/files/" +
         encodeURIComponent(data.files[0].id) + "?alt=media",
-        {headers:{Authorization:"Bearer " + token}});
+        {headers:{Authorization:"Bearer " + token}})
+        .then(function(r){ if (!r.ok) throw new Error(r.status); return r; });
     })
     .then(function(r){ return r ? r.json() : null; })
     .then(function(parsed){ if (parsed) applyDriveBackup(parsed); })
@@ -1055,9 +1186,27 @@ function renderOverview(main, ov){
   if (ov.upcomingExtraCents > 0 && ov.upcomingFrom){
     warnParts.push("+" + fmtWhole(ov.upcomingExtraCents) + "/mo from " +
       new Date(ov.upcomingFrom + "T00:00:00").toLocaleDateString("en-US",
-        {month:"short", day:"numeric"}));
+        {month:"short", day:"numeric",
+         year: ov.upcomingFrom.slice(0,4) === String(new Date().getFullYear()) ? undefined : "numeric"}));
   }
   if (warnParts.length) add(hero, h("p", "warnline", warnParts.join(" · ")));
+  var insight = [];
+  var dueSoon = nextDue(new Date(), 50).filter(function(item){
+    var days = Math.round((item.dueDate - new Date(new Date().toDateString())) / 86400000);
+    return !item.paid && days <= 7;
+  });
+  if (dueSoon.length){
+    var dueTotal = dueSoon.reduce(function(s,item){
+      return s + (item.bill.amountCents || 0); }, 0);
+    insight.push("Due now + 7 days: " + fmtWhole(dueTotal) +
+      " (" + dueSoon.length + (dueSoon.length === 1 ? " bill" : " bills") + ")");
+  }
+  if (ov.perMileCents != null)
+    insight.push("Settlement $" + (ov.perMileCents / 100).toFixed(2) + "/mi avg");
+  if (settings.bufferGoalCents > 0)
+    insight.push("Buffer " + Math.min(100, Math.round(
+      settings.bufferSavedCents / settings.bufferGoalCents * 100)) + "%");
+  if (insight.length) add(hero, h("p", "sub", insight.join(" · ")));
   main.appendChild(hero);
 
   var summary = h("section", "card summary");
@@ -1108,7 +1257,7 @@ function renderOverview(main, ov){
   main.appendChild(dueSection);
 
   var bufferPct = settings.bufferGoalCents > 0
-    ? Math.min(100, Math.round(settings.bufferSavedCents / settings.bufferGoalCents * 100)) : 100;
+    ? Math.min(100, Math.round(settings.bufferSavedCents / settings.bufferGoalCents * 100)) : 0;
   var buffer = h("section", "buffer");
   buffer.setAttribute("aria-label", "Buffer goal");
   var top = h("div", "top");
@@ -1125,7 +1274,9 @@ function renderOverview(main, ov){
   var fill = h("div"); fill.style.width = bufferPct + "%";
   bar.appendChild(fill);
   buffer.appendChild(bar);
-  buffer.appendChild(btn("textbtn", "Update", function(){ openSheet(settingsForm()); }));
+  buffer.appendChild(btn("textbtn",
+    settings.bufferGoalCents > 0 ? "Update" : "Set a buffer goal",
+    function(){ openSheet(settingsForm()); }));
   main.appendChild(buffer);
 
 }
@@ -1195,7 +1346,7 @@ function incomeSection(){
     section.appendChild(h("p", "empty", "Nothing logged yet."));
   } else {
     var list = h("ul", "list");
-    state.income.slice(0, 8).forEach(function(entry){
+    state.income.slice().sort(function(a,b){return a.date<b.date?1:a.date>b.date?-1:b.id-a.id;}).slice(0, 8).forEach(function(entry){
       var li = h("li");
       var grow = h("div", "grow");
       add(grow, h("p", "name", entry.label));
@@ -1273,7 +1424,7 @@ function deductionsSection(){
 
   if (state.deductions.length){
     var list = h("ul", "list");
-    state.deductions.slice(0, 8).forEach(function(entry){
+    state.deductions.slice().sort(function(a,b){return a.date<b.date?1:a.date>b.date?-1:b.id-a.id;}).slice(0, 8).forEach(function(entry){
       var li = h("li");
       var rowBtn = btn("rowbtn", null, function(){
         openSheet(deductionForm(entry));
@@ -1317,7 +1468,11 @@ function downloadBlob(filename, blob){
   a.remove();
   setTimeout(function(){ URL.revokeObjectURL(url); }, 1000);
 }
-function csvEsc(v){ return '"' + String(v).replace(/"/g, '""') + '"'; }
+function csvEsc(v){
+  var s = String(v);
+  if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+  return '"' + s.replace(/"/g, '""') + '"';
+}
 function exportDeductionsCsv(year){
   var rows = state.deductions
     .filter(function(d){ return d.date.indexOf(year + "-") === 0; })
@@ -1397,7 +1552,7 @@ function statementsSection(title, filter){
     details.appendChild(h("summary", null,
       "History · " + statements.length + " entr" + (statements.length === 1 ? "y" : "ies")));
     var hist = h("ul", "list");
-    statements.slice(0, 20).forEach(function(s){
+    statements.slice().sort(function(a,b){return a.periodEnd<b.periodEnd?1:a.periodEnd>b.periodEnd?-1:b.id-a.id;}).slice(0, 20).forEach(function(s){
       var li = h("li");
       var rowBtn = btn("rowbtn", null, function(){
         openSheet(statementForm(s));
@@ -1444,13 +1599,9 @@ function truckSection(ov){
 
   if (!truck.leaseStartedOn || !(truck.leasePhase1Weeks + truck.leasePhase2Weeks)){
     var emptyCard = h("div", "truckcard");
-    add(emptyCard, h("p", "notset", "No lease set up yet. You can still track funds and your current load."));
-    emptyCard.appendChild(btn("dashed", "Update load & funds", function(){
-      openSheet(truckForm());
-    }));
+    add(emptyCard, h("p", "notset", "No lease set up yet. Funds, load, and maintenance still track below."));
     section.appendChild(emptyCard);
-    return section;
-  }
+  } else {
   var start = new Date(truck.leaseStartedOn + "T00:00:00").getTime();
   var days = Math.floor((Date.now() - start) / 86400000);
   var totalWeeks = truck.leasePhase1Weeks + truck.leasePhase2Weeks;
@@ -1461,13 +1612,13 @@ function truckSection(ov){
 
   var card = h("div", "truckcard");
   var titlerow = h("div", "titlerow");
-  add(titlerow, h("p", "title num", "Truck " + truck.truckNumber));
+  add(titlerow, h("p", "title num", truck.truckNumber ? "Truck " + truck.truckNumber : "Truck"));
   if (truck.ownerCode) add(titlerow, h("p", "code", truck.ownerCode));
   card.appendChild(titlerow);
   add(card, h("p", "lease",
     fmt(truck.leasePhase1Cents) + "/wk × " + truck.leasePhase1Weeks + " wks, then " +
     fmt(truck.leasePhase2Cents) + "/wk × " + truck.leasePhase2Weeks +
-    " · ends " + fmtDate(truck.leaseEndsOn)));
+    (truck.leaseEndsOn ? " · ends " + fmtDate(truck.leaseEndsOn) : "")));
   var bar = h("div", "bar");
   bar.setAttribute("role", "progressbar");
   bar.setAttribute("aria-valuenow", pct);
@@ -1480,6 +1631,7 @@ function truckSection(ov){
   add(card, h("p", "week num",
     "Week " + week + " of " + totalWeeks + " · paying " + fmt(payment) + "/wk now"));
   section.appendChild(card);
+  }
 
   var funds = h("div", "funds");
   function fund(label, value, sub){
@@ -1530,7 +1682,7 @@ function truckSection(ov){
     add(maintCard, h("p", "notset", "Nothing logged."));
   } else {
     var mlist = h("ul", "maint-list");
-    state.maintenance.slice(0, 8).forEach(function(entry){
+    state.maintenance.slice().sort(function(a,b){return a.date<b.date?1:a.date>b.date?-1:b.id-a.id;}).slice(0, 8).forEach(function(entry){
       var li = h("li");
       var rowBtn = btn("rowbtn", null, function(){
         openSheet(maintenanceForm(entry));
@@ -1563,7 +1715,7 @@ function truckSection(ov){
     li.appendChild(a);
     links.appendChild(li);
   });
-  section.appendChild(links);
+  if (QUICK_LINKS.length) section.appendChild(links);
 
   var contacts = h("ul", "list");
   if (truck.payrollAdvisorName && truck.payrollAdvisorPhone){
@@ -1578,7 +1730,7 @@ function truckSection(ov){
     li.appendChild(a);
     contacts.appendChild(li);
   }
-  section.appendChild(contacts);
+  if (truck.payrollAdvisorName && truck.payrollAdvisorPhone) section.appendChild(contacts);
 
   return section;
 }
@@ -1659,7 +1811,9 @@ function closeSheet(){
   document.getElementById("sheet-root").textContent = "";
 }
 document.addEventListener("keydown", function(e){
-  if (e.key === "Escape" && sheetOpen) closeSheet();
+  if (e.key !== "Escape") return;
+  if (sheetOpen) closeSheet();
+  else closeSettings();
 });
 function done(){
   saveState();
@@ -1778,7 +1932,7 @@ function incomeForm(){
     if (cents == null || cents === 0){ showError("Enter the amount that came in."); return; }
     if (!dateInput.value){ showError("Pick the date it came in."); return; }
     var milesNum = milesInput.value.trim() === ""
-      ? null : Number.parseInt(milesInput.value, 10);
+      ? null : wholeNumber(milesInput.value);
     if (milesNum != null && (!Number.isInteger(milesNum) || milesNum < 0)){
       showError("Miles must be a whole number."); return;
     }
@@ -1824,7 +1978,7 @@ function billForm(bill, initialSection){
       showError("That amount doesn't look right."); return;
     }
     var day = dueInput.value.trim() === ""
-      ? null : Number.parseInt(dueInput.value, 10);
+      ? null : wholeNumber(dueInput.value);
     if (day != null && (!Number.isInteger(day) || day < 1 || day > 31)){
       showError("Due day must be between 1 and 31."); return;
     }
@@ -1877,7 +2031,7 @@ function settingsForm(){
   var form = formShell("Buffer & taxes", function(showError){
     var savedCents = dollarsToCents(savedInput.value);
     var goalCents = dollarsToCents(goalInput.value);
-    var taxPercent = Number.parseInt(taxInput.value, 10);
+    var taxPercent = wholeNumber(taxInput.value);
     if (savedCents == null || goalCents == null){
       showError("Enter the buffer amounts in dollars."); return;
     }
@@ -2045,7 +2199,7 @@ function truckForm(){
   var truck = state.truck;
   var form = formShell("Update load & funds", function(showError){
     var miles = milesInput.value.trim() === ""
-      ? null : Number.parseInt(milesInput.value, 10);
+      ? null : wholeNumber(milesInput.value);
     if (miles != null && (!Number.isInteger(miles) || miles < 0)){
       showError("Miles left must be a whole number."); return;
     }

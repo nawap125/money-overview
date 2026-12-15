@@ -13,7 +13,8 @@ yours and stays on your device.
 ## Privacy
 
 - Entries save only in your phone/browser storage (`localStorage`).
-  Nothing is sent to a server, and there is no account or sign-in.
+  Nothing is sent to a server. Optional Google sign-in in Settings
+  reads only your own Drive backup file (read-only) to restore it.
 - The only way data leaves the device is when **you** tap
   "Back up to Google Drive" and choose where the backup file goes.
 - Backup is manual, not automatic sync. Restore reads that file back
@@ -48,7 +49,7 @@ First steps inside the app:
    `money-overview`).
 2. Upload every file in this folder to the repository root:
    `index.html`, `manifest.webmanifest`, `sw.js`, `icon.svg`,
-   `icon-192.png`, `icon-512.png`, `README.md`, and `.nojekyll`.
+   `README.md`, and `.nojekyll`.
 3. In the repository, go to **Settings → Pages**.
 4. Under **Build and deployment**, choose **Deploy from a branch**,
    branch `main`, folder `/ (root)`, then **Save**.
@@ -65,5 +66,5 @@ they live on your phone and in your own Drive backup.
 - `index.html` — the whole app (structure, styles, logic).
 - `manifest.webmanifest` — install/home-screen metadata.
 - `sw.js` — offline cache (service worker).
-- `icon.svg`, `icon-192.png`, `icon-512.png` — app icons.
+- `icon.svg` — app icon.
 - `.nojekyll` — serve files exactly as-is on GitHub Pages.
