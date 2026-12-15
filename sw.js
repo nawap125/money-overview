@@ -1,5 +1,5 @@
 "use strict";
-var CACHE = "money-overview-v6";
+var CACHE = "money-overview-v7";
 var ASSETS = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg"];
 self.addEventListener("install", function (event) {
   event.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(ASSETS); }).then(function () { return self.skipWaiting(); }));
