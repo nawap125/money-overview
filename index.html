@@ -275,6 +275,37 @@
   .settingsbox .confirmrow button{flex:1;min-height:50px;border-radius:12px;padding:12px;font-weight:600}
   .settingsbox .confirmrow .primary{background:var(--accent);color:#000}
   .settingsbox .confirmrow .secondary{background:var(--surface2);color:var(--text)}
+  .coverage{margin-top:16px;background:var(--surface);border-radius:12px;padding:16px 20px}
+  .coverage .ctitle{font-size:13px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--dim)}
+  .coverage .cval{margin-top:2px;font-size:28px;font-weight:700;letter-spacing:-.02em}
+  .coverage .cval.short{color:var(--danger)}
+  .coverage .csub{margin-top:2px;font-size:15px;color:var(--dim)}
+  .coverage .csub.short{color:var(--danger);font-weight:600}
+  .alloc{display:flex;height:8px;border-radius:999px;overflow:hidden;background:var(--surface2);margin:4px 16px 14px}
+  .alloc>div{height:100%}
+  .alloc-legend{display:flex;flex-wrap:wrap;gap:4px 14px;padding:0 16px 14px;font-size:13px;color:var(--dim)}
+  .alloc-legend .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px}
+  .checklist{margin-top:20px;background:var(--surface);border-radius:12px;overflow:hidden}
+  .checkrow{display:flex;width:100%;align-items:center;gap:12px;padding:13px 16px;min-height:56px;text-align:left;border-bottom:.5px solid var(--separator)}
+  .checkrow:last-child{border-bottom:0}
+  .checkrow .step{flex-shrink:0;width:28px;height:28px;border-radius:50%;background:var(--fill);display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:600;color:var(--dim)}
+  .checkrow.done .step{background:var(--accent);color:#000}
+  .checkrow .grow{flex:1;min-width:0}
+  .checkrow .name{display:block;font-weight:600}
+  .checkrow.done .name{color:var(--dim);text-decoration:line-through}
+  .checkrow .sub{display:block;font-size:14px;color:var(--dim)}
+  .notice{margin-top:16px;background:rgba(76,175,125,.16);border-radius:12px;padding:14px 16px;font-size:15px;display:flex;gap:12px;align-items:flex-start}
+  .notice .grow{flex:1}
+  .notice button{color:var(--dim);min-width:44px;min-height:44px;font-size:18px}
+  .sectag{font-size:12px;font-weight:600;color:var(--dim);text-transform:uppercase;letter-spacing:.05em}
+  @media (max-width:380px){
+    .funds{grid-template-columns:1fr 1fr 1fr;gap:6px}
+    .fund{padding:12px 10px}
+    .fund .fval{font-size:17px}
+    .grid3{grid-template-columns:1fr}
+    .hero .big{font-size:38px}
+    .phead .total .v{font-size:20px}
+  }
   @media (prefers-reduced-motion:reduce){
     .bar>div{transition:none}
   }
@@ -295,6 +326,7 @@
     <div class="settingshead"><h2>Settings</h2><button type="button" class="closebtn" id="settings-close">Done</button></div>
     <p class="explain">Backup and restore, in one place.</p>
     <div class="settingsgroup">
+      <button type="button" class="secondary" id="settings-tax"><span>Tax set-aside &amp; buffer</span><span class="chev" aria-hidden="true">›</span></button>
       <button type="button" class="primary" id="settings-signin"><span>Sign in with Google for auto-restore</span><span class="chev" aria-hidden="true">›</span></button>
       <button type="button" class="secondary" id="settings-backup"><span>Back up to Google Drive</span><span class="chev" aria-hidden="true">›</span></button>
       <button type="button" class="secondary" id="settings-restore"><span>Restore from backup file</span><span class="chev" aria-hidden="true">›</span></button>
@@ -325,11 +357,11 @@ var SEED_STATE = {
   bills: [],
   income: [],
   payments: [],
-  settings: {bufferSavedCents:0, bufferGoalCents:0, taxPercent:0},
+  settings: {bufferSavedCents:0, bufferGoalCents:0, taxPercent:0, lastBackupAt:null},
   deductions: [],
   maintenance: [],
   statements: [],
-  budget: {incomeCents:0, categories:[
+  budget: {incomeCents:0, period:null, categories:[
     {id:1, name:"Giving", plannedCents:0, spentCents:0},
     {id:2, name:"Housing", plannedCents:0, spentCents:0},
     {id:3, name:"Food", plannedCents:0, spentCents:0},
@@ -437,6 +469,7 @@ function normalizeState(data){
   if (data.budget && typeof data.budget === "object"){
     merged.budget = {
       incomeCents: cleanCents(data.budget.incomeCents,false,false),
+      period: (typeof data.budget.period === "string" && /^\d{4}-\d{2}$/.test(data.budget.period)) ? data.budget.period : null,
       categories: Array.isArray(data.budget.categories)
         ? dedupeIds(data.budget.categories.filter(function(c){
             return c && cleanText(c.name,80).trim();
@@ -453,7 +486,8 @@ function normalizeState(data){
   merged.settings = {
     bufferSavedCents: cleanCents(s.bufferSavedCents,false,false),
     bufferGoalCents: cleanCents(s.bufferGoalCents,false,false),
-    taxPercent: Number.isFinite(tax) ? Math.max(0,Math.min(60,Math.round(tax))) : 0
+    taxPercent: Number.isFinite(tax) ? Math.max(0,Math.min(60,Math.round(tax))) : 0,
+    lastBackupAt: (typeof s.lastBackupAt === "string" && !isNaN(new Date(s.lastBackupAt).getTime())) ? s.lastBackupAt : null
   };
   var t = (data.truck && typeof data.truck==="object") ? data.truck : {};
   merged.truck = {
@@ -509,6 +543,15 @@ function saveState(){
   }
 }
 var state = loadState();
+(function(){
+  var nowPeriod = periodKey();
+  if (!state.budget.period){ state.budget.period = nowPeriod; }
+  else if (state.budget.period < nowPeriod){
+    state.budget.categories.forEach(function(c){ c.spentCents = 0; });
+    state.budget.period = nowPeriod;
+    saveState();
+  }
+})();
 if (storageOk && !hadStoredData) saveState();
 
 var SECTIONS = [
@@ -518,10 +561,10 @@ var SECTIONS = [
 ];
 var PAGES = [
   {key:"overview", label:"Overview"},
-  {key:"budget", label:"Budget"},
   {key:"personal", label:"Personal"},
   {key:"family", label:"Family"},
-  {key:"business", label:"Business"}
+  {key:"business", label:"Business"},
+  {key:"budget", label:"Budget"}
 ];
 var PAGE_SUB = {
   budget:"Give every dollar a job",
@@ -681,9 +724,9 @@ function nextId(list){
 function computeOverview(now){
   now = now || new Date();
   var today = todayKey(now), period = periodKey(now);
-  var settlements = state.income.filter(function(i){ return i.kind === "settlement"; });
-  var weeklyAvg = settlements.length
-    ? settlements.reduce(function(s, i){ return s + i.amountCents; }, 0) / settlements.length : 0;
+  var settlements = state.income.filter(function(i){ return i.kind === "settlement"; })
+    .slice().sort(function(a,b){return a.date<b.date?1:a.date>b.date?-1:b.id-a.id;});
+  var weeklyAvg = median(settlements.slice(0,4).map(function(i){return i.amountCents;}));
   var primeMonthly = Math.round(weeklyAvg * 52 / 12);
   var otherThisMonth = state.income
     .filter(function(i){ return i.kind === "other" && i.date.indexOf(period) === 0; })
@@ -723,24 +766,82 @@ function computeOverview(now){
     perMileCents: perMileCents, lastSettlement: lastSettlement
   };
 }
+function median(nums){
+  if (!nums.length) return 0;
+  var a = nums.slice().sort(function(x,y){return x-y;});
+  var m = Math.floor(a.length/2);
+  return a.length % 2 ? a[m] : Math.round((a[m-1]+a[m])/2);
+}
+function settlementStats(){
+  var s = state.income.filter(function(i){return i.kind==="settlement";})
+    .slice().sort(function(a,b){return a.date<b.date?1:a.date>b.date?-1:b.id-a.id;});
+  var last4 = s.slice(0,4), prior4 = s.slice(4,8);
+  var med = median(last4.map(function(i){return i.amountCents;}));
+  var priorMed = prior4.length ? median(prior4.map(function(i){return i.amountCents;})) : null;
+  var last = s[0] || null;
+  var daysSince = last ? Math.floor((new Date(todayKey()+"T00:00:00") - new Date(last.date+"T00:00:00"))/86400000) : null;
+  var worst = s.slice(0,8).reduce(function(m,i){return m==null||i.amountCents<m?i.amountCents:m;},null);
+  return {list:s, medianCents:med, priorMedianCents:priorMed,
+    trendPct:(priorMed&&priorMed>0)?Math.round((med-priorMed)/priorMed*100):null,
+    last:last, daysSince:daysSince, worstCents:worst};
+}
+function nextPayday(now){
+  now = now || new Date();
+  var stats = settlementStats();
+  if (!stats.list.length) return null;
+  var counts = {};
+  stats.list.slice(0,12).forEach(function(i){
+    var d = new Date(i.date+"T00:00:00").getDay();
+    counts[d] = (counts[d]||0)+1;
+  });
+  var weekday = Number(Object.keys(counts).sort(function(a,b){return counts[b]-counts[a];})[0]);
+  var today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  var delta = (weekday - today.getDay() + 7) % 7;
+  var candidate = new Date(today.getFullYear(), today.getMonth(), today.getDate()+delta);
+  var loggedToday = stats.last && stats.last.date === todayKey(today);
+  if (delta === 0 && loggedToday) candidate.setDate(candidate.getDate()+7);
+  return candidate;
+}
+function coverage(now){
+  now = now || new Date();
+  var payday = nextPayday(now);
+  var horizon = payday || new Date(now.getFullYear(), now.getMonth(), now.getDate()+7);
+  var items = nextDue(now, 100).filter(function(it){
+    return !it.paid && it.dueDate <= horizon;
+  });
+  var dueCents = items.reduce(function(s2,it){return s2+(it.bill.amountCents||0);},0);
+  var blanks = items.filter(function(it){return it.bill.amountCents==null;}).length;
+  var bank = computeStatements(state.statements.filter(function(s2){return s2.kind==="bank";}));
+  var hasBank = bank.bankWithBalance > 0;
+  return {payday:payday, horizon:horizon, items:items, dueCents:dueCents, blanks:blanks,
+    bankCents:hasBank?bank.bankTotalCents:null,
+    safeCents:hasBank?bank.bankTotalCents-dueCents:null};
+}
 function nextDue(now, limit){
   now = now || new Date(); limit = limit || 5;
-  var paidSet = {};
-  state.payments.forEach(function(p){ paidSet[p.billId + ":" + p.period] = true; });
+  var paidSet = {}, latestPaid = {};
+  state.payments.forEach(function(p){
+    paidSet[p.billId + ":" + p.period] = true;
+    if (!latestPaid[p.billId] || p.period > latestPaid[p.billId])
+      latestPaid[p.billId] = p.period;
+  });
   var items = [];
   state.bills.forEach(function(bill){
     if (bill.dueDay == null && !bill.startsOn) return;
-    for (var offset = 0; offset < 3; offset++){
+    for (var offset = -1; offset < 3; offset++){
       var base = new Date(now.getFullYear(), now.getMonth() + offset, 1);
       var daysInMonth = new Date(base.getFullYear(), base.getMonth() + 1, 0).getDate();
       var day = Math.min(bill.dueDay || 1, daysInMonth);
       var due = new Date(base.getFullYear(), base.getMonth(), day);
       if (bill.startsOn && todayKey(due) < bill.startsOn) continue;
       var period = periodKey(due);
+      /* A later month paid means older months are settled history,
+         not overdue — don't resurrect them. */
+      if (latestPaid[bill.id] && period < latestPaid[bill.id]) continue;
       var paid = !!paidSet[bill.id + ":" + period];
       var startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
       if (due < startOfToday && paid) continue;
-      if (due < startOfToday && offset === 0 && !paid){
+      if (due < startOfToday && !paid){
         items.push({bill:bill, dueDate:due, period:period, paid:paid}); break;
       }
       if (due >= startOfToday){
@@ -817,15 +918,18 @@ function togglePaid(billId, period){
   if (idx >= 0) state.payments.splice(idx, 1);
   else state.payments.push({billId:billId, period:period});
   saveState();
-  window.addEventListener("scroll", function(){
+  render();
+}
+window.addEventListener("scroll", function(){
   var bar = document.querySelector(".topbar");
   if (bar) bar.classList.toggle("scrolled", window.scrollY > 8);
 }, {passive:true});
-render();
-}
 
 /* ---------- Rendering ---------- */
 var page = "overview";
+var noticeText = null;
+var showAllIncome = false;
+var showAllDeductions = false;
 
 function paidCheckbox(name, paid, onToggle){
   var b = btn("paidbox", "✓", onToggle, "Mark " + name + (paid ? " unpaid" : " paid"));
@@ -864,6 +968,7 @@ function backupFileName(){
   return "money-overview-backup.json";
 }
 function sendBackupToDrive(){
+  state.settings.lastBackupAt = new Date().toISOString();
   saveState();
   var payload = JSON.stringify({
     app: "money-overview", version: 1,
@@ -920,12 +1025,24 @@ function settingsStatus(msg, isError){
 }
 function openSettings(){
   var panel = document.getElementById("settings-panel");
+  if (panel && panel.hidden) lastFocus = document.getElementById("settings-gear");
   if (panel) panel.hidden = false;
+  var doneBtn = document.getElementById("settings-close");
+  if (doneBtn) doneBtn.focus();
   refreshSettingsConfirm();
+  var bits = [];
+  if (lastSavedAt) bits.push("Saved on this phone " + fmtSavedAt(lastSavedAt) + ".");
+  bits.push(state.settings.lastBackupAt
+    ? "Last backup " + fmtSavedAt(state.settings.lastBackupAt) + "."
+    : "No backup yet — back up so a lost phone doesn't lose your numbers.");
+  settingsStatus(bits.join(" "));
 }
 function closeSettings(){
   var panel = document.getElementById("settings-panel");
-  if (panel) panel.hidden = true;
+  if (panel && !panel.hidden){
+    panel.hidden = true;
+    if (lastFocus && document.contains(lastFocus)) lastFocus.focus();
+  }
 }
 function refreshSettingsConfirm(){
   var box = document.getElementById("settings-confirm");
@@ -1012,7 +1129,13 @@ function googleSignIn(){
   sideBtn.addEventListener("click", openSettings);
   document.getElementById("settings-close").addEventListener("click", closeSettings);
   panel.addEventListener("click", function(e){ if (e.target === panel) closeSettings(); });
+  panel.addEventListener("keydown", function(e){
+    if (e.key === "Tab") trapTab(panel, e);
+  });
   document.getElementById("settings-signin").addEventListener("click", googleSignIn);
+  document.getElementById("settings-tax").addEventListener("click", function(){
+    closeSettings(); openSheet(settingsForm());
+  });
   document.getElementById("settings-backup").addEventListener("click", sendBackupToDrive);
   document.getElementById("settings-restore").addEventListener("click", function(){ fileInput.click(); });
   fileInput.addEventListener("change", function(){
@@ -1079,6 +1202,21 @@ function renderBudget(main){
       ? Math.round(b.spentCents / b.plannedCents * 100) + "% of planned" : null,
     false, true, null));
   main.appendChild(summary);
+  var ov = computeOverview();
+  if (ov.billsTotalCents > 0 || ov.moneyInCents > 0){
+    var diff = b.plannedCents - ov.billsTotalCents;
+    var rec = h("p", "empty",
+      "Your bills total " + fmtWhole(ov.billsTotalCents) + "/mo. Planned is " +
+      (diff === 0 ? "exactly that." : fmtWhole(Math.abs(diff)) +
+        (diff > 0 ? " more — food, giving, savings and the rest." : " less — some bills aren't in the plan yet.")) +
+      " Spent resets each month; planned carries over.");
+    main.appendChild(rec);
+  }
+  if (ov.moneyInCents > 0 && b.incomeCents !== ov.moneyInCents){
+    main.appendChild(btn("dashed",
+      "Use my real income (" + fmtWhole(ov.moneyInCents) + "/mo)",
+      function(){ state.budget.incomeCents = ov.moneyInCents; saveState(); render(); }));
+  }
 
   var section = h("section", "block");
   section.setAttribute("aria-label", "Budget categories");
@@ -1112,6 +1250,7 @@ function renderBudget(main){
       bar.setAttribute("aria-valuemin", "0");
       bar.setAttribute("aria-valuemax", "100");
       bar.setAttribute("aria-label", cat.name + " " + pct + "% spent");
+      bar.setAttribute("aria-valuetext", pct + "% spent");
       var fill = h("div"); fill.style.width = pct + "%";
       bar.appendChild(fill);
       rowBtn.appendChild(bar);
@@ -1148,8 +1287,13 @@ function budgetCategoryForm(cat){
     if (planned == null || spent == null){
       showError("Planned and spent must be dollars and cents."); return;
     }
+    var addSpent = addInput.value.trim() === "" ? 0
+      : dollarsToCents(addInput.value);
+    if (addSpent == null){
+      showError("Added spending must be dollars and cents."); return;
+    }
     var data = {name: nameInput.value.trim(),
-      plannedCents: planned, spentCents: spent};
+      plannedCents: planned, spentCents: spent + addSpent};
     if (cat){
       Object.keys(data).forEach(function(k){ cat[k] = data[k]; });
     } else {
@@ -1167,8 +1311,10 @@ function budgetCategoryForm(cat){
     cat && cat.spentCents ? (cat.spentCents / 100).toFixed(2) : "",
     {placeholder:"0.00", inputMode:"decimal"});
   var grid = h("div", "grid2");
-  add(grid, field("Planned ($)", plannedInput), field("Spent ($)", spentInput));
+  add(grid, field("Planned ($)", plannedInput), field("Spent so far ($)", spentInput));
   form.appendChild(grid);
+  var addInput = textInput("", {placeholder:"0.00", inputMode:"decimal"});
+  form.appendChild(field("Add spending ($)", addInput));
   return finishForm(form,
     cat ? "Delete this category" : null,
     cat ? function(){
@@ -1178,56 +1324,110 @@ function budgetCategoryForm(cat){
     } : null);
 }
 
+function coverageCard(ov){
+  var cov = coverage();
+  var card = h("section", "coverage");
+  card.setAttribute("aria-label", "Coverage until next settlement");
+  var dayName = cov.payday
+    ? cov.payday.toLocaleDateString("en-US", {weekday:"long"}) : null;
+  var when = cov.payday
+    ? (todayKey(cov.payday) === todayKey() ? "today" : dayName) : "the next 7 days";
+  add(card, h("p", "ctitle", cov.payday
+    ? "Due by " + when + " settlement" : "Due in the next 7 days"));
+  if (!cov.items.length){
+    add(card, h("p", "cval num", "$0"),
+      h("p", "csub", "No unpaid bills due" + (cov.payday ? " before it lands." : " this week.")));
+    return card;
+  }
+  add(card, h("p", "cval num", fmtWhole(cov.dueCents)));
+  var names = cov.items.slice(0,3).map(function(it){ return it.bill.name; }).join(", ");
+  var sub = cov.items.length + (cov.items.length === 1 ? " bill" : " bills") + " · " + names +
+    (cov.items.length > 3 ? " +" + (cov.items.length - 3) + " more" : "") +
+    (cov.blanks ? " · " + cov.blanks + " amount unknown" : "");
+  add(card, h("p", "csub", sub));
+  if (cov.bankCents != null){
+    var short = cov.safeCents < 0;
+    add(card, h("p", "csub" + (short ? " short" : ""),
+      short ? "Bank " + fmtWhole(cov.bankCents) + " — short " + fmtWhole(-cov.safeCents) + " before it lands."
+            : "Bank " + fmtWhole(cov.bankCents) + " covers it, " + fmtWhole(cov.safeCents) + " to spare."));
+  } else {
+    add(card, h("p", "csub", "Add a bank balance (Personal) to see if you're covered."));
+  }
+  return card;
+}
+function renderGettingStarted(main){
+  add(main, h("p", "sub", "Four steps and this page runs itself."));
+  main.lastChild.style.cssText = "color:var(--dim);padding:2px 4px 0;font-size:15px";
+  var steps = [
+    {name:"Add your bills", sub:"Personal, family, business — amount and due day",
+     done: state.bills.length > 0, go:function(){ goTo("family"); }},
+    {name:"Log your last settlement", sub:"Weekly pay sets your monthly picture",
+     done: state.income.length > 0, go:function(){ openSheet(incomeForm()); }},
+    {name:"Add a bank balance", sub:"So coverage warnings are real",
+     done: state.statements.length > 0, go:function(){ openSheet(statementForm(null)); }},
+    {name:"Set tax set-aside & buffer", sub:"Percent per settlement, first safety goal",
+     done: state.settings.taxPercent > 0 || state.settings.bufferGoalCents > 0,
+     go:function(){ openSheet(settingsForm()); }}
+  ];
+  var list = h("div", "checklist");
+  steps.forEach(function(step, i){
+    var row = btn("checkrow" + (step.done ? " done" : ""), null, step.go, step.name);
+    var grow = h("span", "grow");
+    add(grow, h("span", "name", step.name), h("span", "sub", step.sub));
+    add(row, h("span", "step", step.done ? "✓" : String(i+1)), grow,
+      h("span", "chev", "›"));
+    list.appendChild(row);
+  });
+  main.appendChild(list);
+  main.appendChild(btn("dashed", "Restore from Google backup", openSettings));
+  var note = h("p", "snapshot", "Your numbers save on this phone only. Back up to Google Drive in Settings (gear, top right).");
+  main.appendChild(note);
+}
 function renderOverview(main, ov){
   var settings = state.settings;
   var blankTotal = ov.sectionBlankCounts.family + ov.sectionBlankCounts.personal
     + ov.sectionBlankCounts.business;
 
   main.appendChild(h("h1", "largetitle", "Overview"));
-  var dateSub = h("p", "sub", new Date().toLocaleDateString("en-US",
-    {weekday:"long", month:"long", day:"numeric"}));
-  dateSub.style.cssText = "color:var(--dim);padding:2px 4px 0;font-size:15px";
-  main.appendChild(dateSub);
+  if (noticeText){
+    var notice = h("div", "notice");
+    notice.setAttribute("role", "status");
+    add(notice, h("p", "grow", noticeText),
+      btn(null, "×", function(){ noticeText = null; render(); }, "Dismiss"));
+    main.appendChild(notice);
+  }
+  var isEmpty = !state.bills.length && !state.income.length && !state.statements.length;
+  if (isEmpty){ renderGettingStarted(main); return; }
   var hero = h("section", "hero");
   add(hero, h("p", "label", "Left each month"));
   var big = h("p", "big num" + (ov.leftCents < 0 ? " negative" : ""), fmtWhole(ov.leftCents));
   add(hero, big, h("p", "sub", "after bills & " + settings.taxPercent + "% tax"));
   var warnParts = [];
-  if (blankTotal > 0) warnParts.push(blankTotal + " amounts blank");
+  if (blankTotal > 0) warnParts.push("blank");
   if (ov.upcomingExtraCents > 0 && ov.upcomingFrom){
     warnParts.push("+" + fmtWhole(ov.upcomingExtraCents) + "/mo from " +
       new Date(ov.upcomingFrom + "T00:00:00").toLocaleDateString("en-US",
         {month:"short", day:"numeric",
          year: ov.upcomingFrom.slice(0,4) === String(new Date().getFullYear()) ? undefined : "numeric"}));
   }
+  if (blankTotal > 0) warnParts[0] = "Left is overstated — " + blankTotal +
+    (blankTotal === 1 ? " amount" : " amounts") + " unknown";
   if (warnParts.length) add(hero, h("p", "warnline", warnParts.join(" · ")));
-  var insight = [];
-  var dueSoon = nextDue(new Date(), 50).filter(function(item){
-    var days = Math.round((item.dueDate - new Date(new Date().toDateString())) / 86400000);
-    return !item.paid && days <= 7;
-  });
-  if (dueSoon.length){
-    var dueTotal = dueSoon.reduce(function(s,item){
-      return s + (item.bill.amountCents || 0); }, 0);
-    insight.push("Due now + 7 days: " + fmtWhole(dueTotal) +
-      " (" + dueSoon.length + (dueSoon.length === 1 ? " bill" : " bills") + ")");
-  }
-  if (ov.perMileCents != null)
-    insight.push("Settlement $" + (ov.perMileCents / 100).toFixed(2) + "/mi avg");
-  if (settings.bufferGoalCents > 0)
-    insight.push("Buffer " + Math.min(100, Math.round(
-      settings.bufferSavedCents / settings.bufferGoalCents * 100)) + "%");
-  if (insight.length) add(hero, h("p", "sub", insight.join(" · ")));
+  var stats = settlementStats();
+  if (stats.daysSince != null && stats.daysSince >= 9)
+    add(hero, h("p", "warnline", "No settlement logged in " + stats.daysSince + " days."));
   main.appendChild(hero);
+  main.appendChild(coverageCard(ov));
 
   var summary = h("section", "card summary");
   summary.setAttribute("aria-label", "Monthly summary");
   summary.appendChild(summaryRow("wallet", "Money in", fmtWhole(ov.moneyInCents) + "/mo",
     ov.settlementCount > 0
-      ? "Settlement " + fmtWhole(ov.weeklyAvgCents) + "/wk avg" +
+      ? "~" + fmtWhole(ov.weeklyAvgCents) + "/wk median" +
+        (stats.trendPct != null ? " · " + (stats.trendPct >= 0 ? "▲" : "▼") + Math.abs(stats.trendPct) + "% vs prior" : "") +
         (ov.otherThisMonthCents ? " + " + fmtWhole(ov.otherThisMonthCents) + " other" : "")
       : "No settlements logged yet",
-    true, false, null));
+    true, false, function(){ goTo("business"); }));
   SECTIONS.forEach(function(s){
     summary.appendChild(summaryRow(s.key, s.label,
       ov.sectionTotals[s.key] === 0 ? "$0" : "−" + fmtWhole(ov.sectionTotals[s.key]),
@@ -1235,17 +1435,56 @@ function renderOverview(main, ov){
       false, false, function(){ goTo(s.key); }));
   });
   summary.appendChild(summaryRow("receipt", "Taxes (" + settings.taxPercent + "%)",
-    ov.taxCents === 0 ? "$0" : "−" + fmtWhole(ov.taxCents), null, false, true, null));
+    ov.taxCents === 0 ? "$0" : "−" + fmtWhole(ov.taxCents),
+    settings.taxPercent > 0 && ov.weeklyAvgCents > 0
+      ? "Set aside ~" + fmtWhole(Math.round(ov.weeklyAvgCents * settings.taxPercent / 100)) + " per settlement"
+      : "Tap to set your set-aside",
+    false, true, function(){ openSheet(settingsForm()); }));
+  if (ov.moneyInCents > 0 && ov.billsTotalCents > 0){
+    var allocParts = [
+      {label:"Family", cents:ov.sectionTotals.family, color:"#8e8e93"},
+      {label:"Personal", cents:ov.sectionTotals.personal, color:"#636366"},
+      {label:"Business", cents:ov.sectionTotals.business, color:"#48484a"},
+      {label:"Tax", cents:ov.taxCents, color:"var(--warn)"},
+      {label:"Left", cents:Math.max(0, ov.leftCents), color:"var(--accent)"}
+    ].filter(function(x){ return x.cents > 0; });
+    var allocTotal = allocParts.reduce(function(a,x){return a+x.cents;},0);
+    var alloc = h("div", "alloc");
+    alloc.setAttribute("role", "img");
+    alloc.setAttribute("aria-label", allocParts.map(function(x){
+      return x.label + " " + Math.round(x.cents/allocTotal*100) + "%"; }).join(", "));
+    allocParts.forEach(function(x){
+      var seg = h("div"); seg.style.width = (x.cents/allocTotal*100) + "%";
+      seg.style.background = x.color; alloc.appendChild(seg);
+    });
+    summary.appendChild(alloc);
+    var legend = h("div", "alloc-legend");
+    allocParts.forEach(function(x){
+      var item = h("span");
+      var dot = h("span", "dot"); dot.style.background = x.color;
+      add(item, dot, document.createTextNode(
+        x.label + " " + Math.round(x.cents/allocTotal*100) + "%"));
+      legend.appendChild(item);
+    });
+    summary.appendChild(legend);
+  }
   main.appendChild(summary);
 
   main.appendChild(btn("cta", "+ Money in", function(){ openSheet(incomeForm()); }));
 
   var dueSection = h("section", "block");
   dueSection.setAttribute("aria-label", "Due next");
-  dueSection.appendChild(sectionHeading("calendar", "Due next"));
-  var due = nextDue();
+  var periodNow = periodKey(), paidNow = paidSetNow();
+  var monthBills = state.bills.filter(function(b){
+    return b.amountCents != null && !(b.startsOn && b.startsOn > todayKey()); });
+  var paidCents = monthBills.filter(function(b){ return paidNow[b.id+":"+periodNow]; })
+    .reduce(function(a,b){return a+b.amountCents;},0);
+  dueSection.appendChild(sectionHeading("calendar", "Due next",
+    monthBills.length ? h("p", "right num",
+      "Paid " + fmtWhole(paidCents) + " of " + fmtWhole(ov.billsTotalCents)) : null));
+  var due = nextDue(new Date(), 20).filter(function(it){ return !it.paid; }).slice(0, 6);
   if (!due.length){
-    dueSection.appendChild(h("p", "empty", "Nothing due."));
+    dueSection.appendChild(h("p", "empty", state.bills.length ? "All caught up. Nothing unpaid coming due." : "Nothing due."));
   } else {
     var list = h("ul", "list");
     due.forEach(function(item){
@@ -1255,8 +1494,9 @@ function renderOverview(main, ov){
       }));
       var grow = h("div", "grow");
       add(grow, h("p", "name" + (item.paid ? " paid" : ""), item.bill.name));
-      var label = item.paid ? "Paid" : dueLabel(item.dueDate);
-      var subCls = "sub" + (item.paid ? "" : label.indexOf("overdue") >= 0 ? " overdue" : " warn");
+      var label = (item.paid ? "Paid" : dueLabel(item.dueDate)) + " · " +
+        SECTIONS.filter(function(x){return x.key===item.bill.section;})[0].label;
+      var subCls = "sub" + (item.paid ? "" : label.indexOf("overdue") >= 0 ? " overdue" : label.indexOf("Due today") >= 0 || label.indexOf("tomorrow") >= 0 ? " warn" : "");
       add(grow, h("p", subCls, label));
       li.appendChild(grow);
       li.appendChild(h("p", "amt num",
@@ -1282,9 +1522,16 @@ function renderOverview(main, ov){
   bar.setAttribute("aria-valuemin", "0");
   bar.setAttribute("aria-valuemax", "100");
   bar.setAttribute("aria-label", "Buffer " + bufferPct + "% saved");
+  bar.setAttribute("aria-valuetext", bufferPct + "% saved");
   var fill = h("div"); fill.style.width = bufferPct + "%";
   bar.appendChild(fill);
-  buffer.appendChild(bar);
+  if (settings.bufferGoalCents > 0) buffer.appendChild(bar);
+  if (ov.billsTotalCents > 0 && settings.bufferSavedCents > 0){
+    var weeks = settings.bufferSavedCents / (ov.billsTotalCents * 12 / 52);
+    add(buffer, h("p", "sub", "Covers " + weeks.toFixed(1) +
+      (weeks === 1 ? " week" : " weeks") + " of bills."));
+    buffer.lastChild.style.cssText = "color:var(--dim);margin-top:8px;font-size:15px";
+  }
   buffer.appendChild(btn("textbtn",
     settings.bufferGoalCents > 0 ? "Update" : "Set a buffer goal",
     function(){ openSheet(settingsForm()); }));
@@ -1308,8 +1555,18 @@ function pageHeader(key, label, ov){
 function billsSection(key, label){
   var section = h("section", "block");
   section.setAttribute("aria-label", label + " bills");
-  section.appendChild(sectionHeading(key, "Bills"));
-  var bills = state.bills.filter(function(b){ return b.section === key; });
+  var bills = state.bills.filter(function(b){ return b.section === key; })
+    .slice().sort(function(a,b){
+      var da = a.dueDay == null ? 99 : a.dueDay, db = b.dueDay == null ? 99 : b.dueDay;
+      return da - db || a.name.localeCompare(b.name); });
+  var periodH = periodKey(), paidH = paidSetNow();
+  var known = bills.filter(function(b){ return b.amountCents != null &&
+    !(b.startsOn && b.startsOn > todayKey()); });
+  var paidSum = known.filter(function(b){ return paidH[b.id+":"+periodH]; })
+    .reduce(function(a,b){return a+b.amountCents;},0);
+  var totalSum = known.reduce(function(a,b){return a+b.amountCents;},0);
+  section.appendChild(sectionHeading(key, "Bills",
+    known.length ? h("p", "right num", fmtWhole(totalSum - paidSum) + " left this month") : null));
   var period = periodKey(), paid = paidSetNow(), today = todayKey();
   var list = h("ul", "list");
   bills.forEach(function(bill){
@@ -1353,25 +1610,42 @@ function incomeSection(){
   var section = h("section", "block");
   section.setAttribute("aria-label", "Settlements and money in");
   section.appendChild(sectionHeading("wallet", "Settlements"));
+  var stats = settlementStats();
+  if (stats.list.length >= 2){
+    var trend = h("p", "empty num",
+      "Median ~" + fmtWhole(stats.medianCents) + "/wk" +
+      (stats.trendPct != null ? " · " + (stats.trendPct >= 0 ? "▲" : "▼") +
+        Math.abs(stats.trendPct) + "% vs prior 4" : "") +
+      (stats.worstCents != null ? " · worst week " + fmtWhole(stats.worstCents) : ""));
+    trend.style.marginTop = "0";
+    section.appendChild(trend);
+  }
   if (!state.income.length){
     section.appendChild(h("p", "empty", "Nothing logged yet."));
   } else {
+    var sorted = state.income.slice().sort(function(a,b){return a.date<b.date?1:a.date>b.date?-1:b.id-a.id;});
     var list = h("ul", "list");
-    state.income.slice().sort(function(a,b){return a.date<b.date?1:a.date>b.date?-1:b.id-a.id;}).slice(0, 8).forEach(function(entry){
+    (showAllIncome ? sorted : sorted.slice(0, 8)).forEach(function(entry){
       var li = h("li");
-      var grow = h("div", "grow");
-      add(grow, h("p", "name", entry.label));
+      var rowBtn = btn("rowbtn", null, function(){
+        openSheet(incomeForm(entry));
+      }, "Edit " + entry.label + " " + fmtDate(entry.date));
+      var grow = h("span", "grow");
+      add(grow, h("span", "name", entry.label));
       var sub = fmtDate(entry.date);
       if (entry.miles != null && entry.miles > 0)
         sub += " · " + entry.miles.toLocaleString("en-US") + " mi · $" +
           (entry.amountCents / 100 / entry.miles).toFixed(2) + "/mi";
-      add(grow, h("p", "sub", sub));
-      li.appendChild(grow);
-      li.appendChild(h("p", "amt num accent", "+" + fmtExact(entry.amountCents)));
-      li.appendChild(deleteIncomeButton(entry));
+      add(grow, h("span", "sub", sub));
+      rowBtn.appendChild(grow);
+      rowBtn.appendChild(h("span", "amt num accent", "+" + fmtExact(entry.amountCents)));
+      li.appendChild(rowBtn);
       list.appendChild(li);
     });
     section.appendChild(list);
+    if (sorted.length > 8) section.appendChild(btn("textbtn",
+      showAllIncome ? "Show recent only" : "Show all " + sorted.length,
+      function(){ showAllIncome = !showAllIncome; render(); }));
   }
   section.appendChild(btn("dashed", "+ Add money in", function(){
     openSheet(incomeForm());
@@ -1411,13 +1685,13 @@ function deductionsSection(){
     var taxline = h("p", "taxline", "≈ ");
     add(taxline, h("strong", "num",
       fmtWhole(Math.round(ded.yearCents * taxPercent / 100))));
-    taxline.appendChild(document.createTextNode(" less tax at " + taxPercent + "%."));
+    taxline.appendChild(document.createTextNode(" of tax set-aside these deductions offset, at your " + taxPercent + "% rate."));
     card.appendChild(taxline);
   }
   if (ded.byCategory.length){
     var cats = h("ul", "catlist");
     var max = ded.byCategory[0].cents || 1;
-    ded.byCategory.forEach(function(c){
+    ded.byCategory.slice(0,5).forEach(function(c){
       var li = h("li");
       var row = h("div", "row");
       add(row, h("span", "cname", c.category), h("span", "camt num", fmtExact(c.cents)));
@@ -1435,7 +1709,7 @@ function deductionsSection(){
 
   if (state.deductions.length){
     var list = h("ul", "list");
-    state.deductions.slice().sort(function(a,b){return a.date<b.date?1:a.date>b.date?-1:b.id-a.id;}).slice(0, 8).forEach(function(entry){
+    (showAllDeductions ? state.deductions.slice().sort(function(a,b){return a.date<b.date?1:a.date>b.date?-1:b.id-a.id;}) : state.deductions.slice().sort(function(a,b){return a.date<b.date?1:a.date>b.date?-1:b.id-a.id;}).slice(0, 8)).forEach(function(entry){
       var li = h("li");
       var rowBtn = btn("rowbtn", null, function(){
         openSheet(deductionForm(entry));
@@ -1520,7 +1794,10 @@ function statementPeriodLabel(s){
 function statementSub(s){
   var note = s.note && !/^balance as of/i.test(s.note) ? s.note : null;
   var source = s.source && s.source !== "Manual" ? s.source : null;
-  return [statementPeriodLabel(s), source, note].filter(Boolean).join(" · ");
+  var ageDays = Math.floor((new Date(todayKey()+"T00:00:00") -
+    new Date(s.periodEnd+"T00:00:00"))/86400000);
+  var stale = ageDays > 35 ? ageDays + " days old — tap to update" : null;
+  return [statementPeriodLabel(s), stale, source, note].filter(Boolean).join(" · ");
 }
 
 function statementsSection(title, filter){
@@ -1636,11 +1913,16 @@ function truckSection(ov){
   bar.setAttribute("aria-valuemin", "0");
   bar.setAttribute("aria-valuemax", "100");
   bar.setAttribute("aria-label", "Lease " + pct + "% through");
+  bar.setAttribute("aria-valuetext", pct + "% through");
   var fill = h("div"); fill.style.width = pct + "%";
   bar.appendChild(fill);
   card.appendChild(bar);
+  var remaining = 0;
+  for (var w2 = week; w2 <= totalWeeks; w2++)
+    remaining += w2 <= truck.leasePhase1Weeks ? truck.leasePhase1Cents : truck.leasePhase2Cents;
   add(card, h("p", "week num",
-    "Week " + week + " of " + totalWeeks + " · paying " + fmt(payment) + "/wk now"));
+    "Week " + week + " of " + totalWeeks + " · paying " + fmt(payment) + "/wk now · " +
+    fmtWhole(remaining) + " left on lease"));
   section.appendChild(card);
   }
 
@@ -1659,8 +1941,8 @@ function truckSection(ov){
   section.appendChild(funds);
 
   var loadCard = h("div", "truckcard");
-  add(loadCard, h("h3", null, "Current load"));
   if (truck.currentLoad || truck.milesLeft != null || truck.hoursLeft || truck.nextStop){
+  add(loadCard, h("h3", null, "Current load"));
     var grid = h("div", "loadgrid");
     function cell(label, value, cls, full){
       var c = h("div", full ? "full" : null);
@@ -1673,8 +1955,6 @@ function truckSection(ov){
     grid.appendChild(cell("Hours left", truck.hoursLeft || "—", "big"));
     grid.appendChild(cell("Next stop", truck.nextStop || "—", null, true));
     loadCard.appendChild(grid);
-  } else {
-    add(loadCard, h("p", "notset", "Not set."));
   }
   loadCard.appendChild(btn("dashed", "Update load & funds", function(){
     openSheet(truckForm());
@@ -1765,17 +2045,16 @@ function render(){
     } else if (page === "family"){
       main.appendChild(billsSection("family", "Family"));
     } else if (page === "business"){
+      main.appendChild(incomeSection());
       main.appendChild(billsSection("business", "Business"));
       main.appendChild(truckSection(ov));
-      main.appendChild(incomeSection());
       main.appendChild(deductionsSection());
-      main.appendChild(statementsSection("Business accounts", isBusinessAccount));
+      main.appendChild(statementsSection("Business accounts", function(s2){
+        return isBusinessAccount(s2) || s2.kind === "prime"; }));
     }
   }
-  main.appendChild(h("p", "snapshot",
-    storageOk
-      ? "Saved on this phone."
-      : "Saving is unavailable in this browser. Entries will not be kept."));
+  if (!storageOk) main.appendChild(h("p", "snapshot",
+    "Saving is unavailable in this browser. Entries will not be kept."));
   renderTabs();
 }
 function renderTabs(){
@@ -1796,8 +2075,20 @@ function goTo(next){
 
 /* ---------- Sheet & forms (same fields and checks as the app) ---------- */
 var sheetOpen = false;
+var lastFocus = null;
+function trapTab(container, e){
+  var els = container.querySelectorAll(
+    'button:not([disabled]),input,select,textarea,a[href],[tabindex]:not([tabindex="-1"])');
+  var visible = Array.prototype.filter.call(els, function(el){
+    return el.offsetParent !== null || el === document.activeElement; });
+  if (!visible.length) return;
+  var first = visible[0], last = visible[visible.length-1];
+  if (e.shiftKey && document.activeElement === first){ e.preventDefault(); last.focus(); }
+  else if (!e.shiftKey && document.activeElement === last){ e.preventDefault(); first.focus(); }
+}
 function openSheet(formEl){
-  closeSheet();
+  if (!sheetOpen) lastFocus = document.activeElement;
+  closeSheet(true);
   sheetOpen = true;
   var root = document.getElementById("sheet-root");
   var overlay = h("div", "overlay");
@@ -1816,12 +2107,17 @@ function openSheet(formEl){
     if (e.target === overlay) closeSheet();
   });
   root.appendChild(overlay);
-  var first = sheet.querySelector("input");
-  if (first && window.matchMedia("(pointer:fine)").matches) first.focus();
+  overlay.addEventListener("keydown", function(e){
+    if (e.key === "Tab") trapTab(sheet, e);
+  });
+  var first = sheet.querySelector("[data-autofocus]") ||
+    (window.matchMedia("(pointer:fine)").matches ? sheet.querySelector("input") : null);
+  if (first) first.focus();
 }
-function closeSheet(){
+function closeSheet(keepFocus){
   sheetOpen = false;
   document.getElementById("sheet-root").textContent = "";
+  if (!keepFocus && lastFocus && document.contains(lastFocus)) lastFocus.focus();
 }
 document.addEventListener("keydown", function(e){
   if (e.key !== "Escape") return;
@@ -1905,6 +2201,7 @@ function formShell(title, onSubmit){
   form._showError = function(msg){
     error.textContent = msg;
     error.hidden = !msg;
+    if (msg){ error.setAttribute("tabindex", "-1"); error.focus(); }
   };
   form.addEventListener("submit", function(e){
     e.preventDefault();
@@ -1938,24 +2235,50 @@ function finishForm(form, deleteLabel, onDelete){
   return form;
 }
 
-function incomeForm(){
-  var kind = "settlement";
-  var form = formShell("Add money in", function(showError){
+function incomeForm(entry){
+  var kind = entry ? entry.kind : "settlement";
+  var form = formShell(entry ? "Edit money in" : "Add money in", function(showError){
     var cents = dollarsToCents(amountInput.value);
     if (cents == null || cents === 0){ showError("Enter the amount that came in."); return; }
     if (!dateInput.value){ showError("Pick the date it came in."); return; }
+    if (dateInput.value > todayKey()){ showError("That date is in the future."); return; }
     var milesNum = milesInput.value.trim() === ""
       ? null : wholeNumber(milesInput.value);
     if (milesNum != null && (!Number.isInteger(milesNum) || milesNum < 0)){
       showError("Miles must be a whole number."); return;
     }
-    state.income.unshift({
-      id: nextId(state.income), kind: kind,
+    var data = {
+      kind: kind,
       label: kind === "settlement" ? "Settlement"
         : labelInput.value.trim() || "Other income",
       amountCents: cents, date: dateInput.value,
       miles: kind === "settlement" ? milesNum : null
-    });
+    };
+    if (entry){
+      Object.keys(data).forEach(function(k){ entry[k] = data[k]; });
+    } else {
+      data.id = nextId(state.income);
+      state.income.unshift(data);
+      if (kind === "settlement"){
+        var st = settlementStats();
+        var parts = ["Settlement logged: " + fmtExact(cents) + "."];
+        if (st.priorMedianCents || st.list.length > 1){
+          var med = median(st.list.slice(1,5).map(function(i){return i.amountCents;}));
+          if (med > 0) parts.push(Math.abs(Math.round((cents-med)/med*100)) + "% " +
+            (cents >= med ? "above" : "below") + " your recent median.");
+        }
+        if (state.settings.taxPercent > 0)
+          parts.push("Set aside " + fmtWhole(Math.round(cents * state.settings.taxPercent / 100)) + " for tax.");
+        var cov = coverage();
+        if (cov.items.length)
+          parts.push(cov.bankCents != null
+            ? (cov.safeCents >= 0 ? "Bills due before next settlement are covered."
+                                  : "Still short " + fmtWhole(-cov.safeCents) + " before next settlement.")
+            : fmtWhole(cov.dueCents) + " in bills due before next settlement.");
+        noticeText = parts.join(" ");
+        page = "overview";
+      }
+    }
     done();
   });
   var labelField, milesField;
@@ -1967,18 +2290,27 @@ function incomeForm(){
     labelField.hidden = kind !== "other";
     milesField.hidden = kind !== "settlement";
   }, true));
-  var labelInput = textInput("", {placeholder:"Label", maxLength:120});
+  var labelInput = textInput(entry && entry.kind === "other" ? entry.label : "",
+    {placeholder:"Label", maxLength:120});
   labelField = field("From who? (e.g. Dad)", labelInput);
-  labelField.hidden = true;
+  labelField.hidden = kind !== "other";
   form.appendChild(labelField);
-  var amountInput = textInput("", {placeholder:"0.00", inputMode:"decimal"});
+  var amountInput = textInput(entry ? (entry.amountCents/100).toFixed(2) : "",
+    {placeholder:"0.00", inputMode:"decimal"});
+  amountInput.setAttribute("data-autofocus", "1");
   form.appendChild(field("Amount ($)", amountInput));
-  var milesInput = textInput("", {placeholder:"Miles", inputMode:"numeric"});
+  var milesInput = textInput(entry && entry.miles != null ? String(entry.miles) : "",
+    {placeholder:"Miles", inputMode:"numeric"});
   milesField = field("Miles run (optional)", milesInput);
+  milesField.hidden = kind !== "settlement";
   form.appendChild(milesField);
-  var dateInput = textInput(todayKey(), {type:"date"});
+  var dateInput = textInput(entry ? entry.date : todayKey(), {type:"date"});
   form.appendChild(field("Date", dateInput));
-  return finishForm(form);
+  return finishForm(form,
+    entry ? "Delete this entry" : null,
+    entry ? function(){
+      state.income = state.income.filter(function(i){ return i.id !== entry.id; });
+    } : null);
 }
 
 function billForm(bill, initialSection){
@@ -2009,7 +2341,10 @@ function billForm(bill, initialSection){
     done();
   });
   var nameInput = textInput(bill ? bill.name : "", {maxLength:120});
-  form.appendChild(field("Name", nameInput, true));
+  if (!bill) form.appendChild(chipGroup("Common bills",
+    ["Mortgage / rent","Phone","Electric","Insurance","Car payment","Internet","Truck lease"],
+    "", function(v){ nameInput.value = v; }, true));
+  form.appendChild(field("Name", nameInput, !!bill));
   form.appendChild(segGroup("Section", SECTIONS.map(function(s){
     return {value:s.key, text:s.label};
   }), section, function(v){ section = v; }));
@@ -2052,7 +2387,7 @@ function settingsForm(){
       showError("Tax set-aside must be between 0% and 60%."); return;
     }
     state.settings = {bufferSavedCents:savedCents, bufferGoalCents:goalCents,
-      taxPercent:taxPercent};
+      taxPercent:taxPercent, lastBackupAt:state.settings.lastBackupAt || null};
     done();
   });
   var savedInput = textInput((s.bufferSavedCents / 100).toFixed(2), {inputMode:"decimal"});

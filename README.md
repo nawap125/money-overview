@@ -1,10 +1,12 @@
 # Money Overview Private
 
-A simple one-page money overview with Personal, Family, and Business sections:
-bills and due dates, money in, tax set-aside, buffer goal, deductions,
-account statements, truck load/funds, a maintenance log, and a
-zero-based Budget tab (planned income minus planned categories =
-left to budget, with planned vs. spent per category).
+A simple money overview built for weekly pay: what's left each month,
+which bills are due before your next settlement and whether your bank
+balance covers them, Personal/Family/Business bills, settlement median
+and trend, tax set-aside per settlement, buffer runway in weeks of
+bills, deductions, account balances, truck lease/funds, and a
+zero-based Budget tab that reconciles against your real bills and
+income (spent resets monthly, planned carries over).
 
 This repository is the **public app shell**. It ships completely blank:
 no names, no bills, no balances, no accounts. Everything you enter is
