@@ -361,13 +361,9 @@ var SEED_STATE = {
   deductions: [],
   maintenance: [],
   statements: [],
-  budget: {incomeCents:0, period:null, categories:[
+  budget: {incomeCents:0, autoIncome:true, period:null, categories:[
     {id:1, name:"Giving", plannedCents:0, spentCents:0},
-    {id:2, name:"Housing", plannedCents:0, spentCents:0},
     {id:3, name:"Food", plannedCents:0, spentCents:0},
-    {id:4, name:"Transportation", plannedCents:0, spentCents:0},
-    {id:5, name:"Utilities", plannedCents:0, spentCents:0},
-    {id:6, name:"Insurance", plannedCents:0, spentCents:0},
     {id:7, name:"Savings", plannedCents:0, spentCents:0},
     {id:8, name:"Personal", plannedCents:0, spentCents:0}
   ]},
@@ -470,6 +466,8 @@ function normalizeState(data){
     merged.budget = {
       incomeCents: cleanCents(data.budget.incomeCents,false,false),
       period: (typeof data.budget.period === "string" && /^\d{4}-\d{2}$/.test(data.budget.period)) ? data.budget.period : null,
+      autoIncome: typeof data.budget.autoIncome === "boolean"
+        ? data.budget.autoIncome : !(cleanCents(data.budget.incomeCents,false,false) > 0),
       categories: Array.isArray(data.budget.categories)
         ? dedupeIds(data.budget.categories.filter(function(c){
             return c && cleanText(c.name,80).trim();
@@ -1163,11 +1161,32 @@ function fmtSavedAt(iso){
 
 /* ---------- Budget (zero-based: income minus planned = left) ---------- */
 function computeBudget(){
+  var ov = computeOverview();
   var cats = state.budget.categories;
-  var planned = cats.reduce(function(s2, c){ return s2 + c.plannedCents; }, 0);
-  var spent = cats.reduce(function(s2, c){ return s2 + c.spentCents; }, 0);
-  return {incomeCents: state.budget.incomeCents, plannedCents: planned,
-    spentCents: spent, leftCents: state.budget.incomeCents - planned};
+  var manualPlanned = cats.reduce(function(s2, c){ return s2 + c.plannedCents; }, 0);
+  var manualSpent = cats.reduce(function(s2, c){ return s2 + c.spentCents; }, 0);
+  var period = periodKey(), paid = paidSetNow(), today = todayKey();
+  var autoRows = SECTIONS.map(function(sec){
+    var bills = state.bills.filter(function(b){
+      return b.section === sec.key && b.amountCents != null &&
+        !(b.startsOn && b.startsOn > today); });
+    return {name: sec.label + " bills",
+      plannedCents: bills.reduce(function(a,b){return a+b.amountCents;},0),
+      spentCents: bills.filter(function(b){return paid[b.id+":"+period];})
+        .reduce(function(a,b){return a+b.amountCents;},0),
+      count: bills.length};
+  }).filter(function(r){ return r.count > 0; });
+  if (ov.taxCents > 0) autoRows.push({name:"Tax set-aside",
+    plannedCents: ov.taxCents, spentCents: ov.taxCents, count: 0});
+  var autoPlanned = autoRows.reduce(function(a,r){return a+r.plannedCents;},0);
+  var autoSpent = autoRows.reduce(function(a,r){return a+r.spentCents;},0);
+  var income = state.budget.autoIncome ? ov.moneyInCents : state.budget.incomeCents;
+  var planned = autoPlanned + manualPlanned;
+  return {incomeCents: income, autoIncome: !!state.budget.autoIncome,
+    realIncomeCents: ov.moneyInCents,
+    plannedCents: planned, spentCents: autoSpent + manualSpent,
+    manualPlannedCents: manualPlanned, autoRows: autoRows,
+    leftCents: income - planned};
 }
 function renderBudget(main){
   var b = computeBudget();
@@ -1191,36 +1210,52 @@ function renderBudget(main){
   var summary = h("section", "card summary");
   summary.setAttribute("aria-label", "Budget summary");
   summary.appendChild(summaryRow("wallet", "Planned income",
-    fmtWhole(b.incomeCents), "Tap to edit", true, false,
-    function(){ openSheet(budgetIncomeForm()); }));
+    fmtWhole(b.incomeCents),
+    b.autoIncome ? "Auto from settlements · tap to override" : "Manual · tap to edit",
+    true, false, function(){ openSheet(budgetIncomeForm()); }));
   summary.appendChild(summaryRow("receipt", "Planned",
     b.plannedCents === 0 ? "$0" : "−" + fmtWhole(b.plannedCents),
-    state.budget.categories.length + " categories", false, false, null));
+    "Bills & tax auto + " + state.budget.categories.length + " yours", false, false, null));
   summary.appendChild(summaryRow("budget", "Spent so far",
     fmtWhole(b.spentCents),
     b.plannedCents > 0
       ? Math.round(b.spentCents / b.plannedCents * 100) + "% of planned" : null,
     false, true, null));
   main.appendChild(summary);
-  var ov = computeOverview();
-  if (ov.billsTotalCents > 0 || ov.moneyInCents > 0){
-    var diff = b.plannedCents - ov.billsTotalCents;
-    var rec = h("p", "empty",
-      "Your bills total " + fmtWhole(ov.billsTotalCents) + "/mo. Planned is " +
-      (diff === 0 ? "exactly that." : fmtWhole(Math.abs(diff)) +
-        (diff > 0 ? " more — food, giving, savings and the rest." : " less — some bills aren't in the plan yet.")) +
-      " Spent resets each month; planned carries over.");
-    main.appendChild(rec);
-  }
-  if (ov.moneyInCents > 0 && b.incomeCents !== ov.moneyInCents){
+  var rec = h("p", "empty",
+    "Bills, tax, and paid amounts update automatically from your other tabs. " +
+    "Add categories below only for spending that isn't a bill. " +
+    "Category spent resets each month; planned carries over.");
+  main.appendChild(rec);
+  if (!b.autoIncome && b.realIncomeCents > 0){
     main.appendChild(btn("dashed",
-      "Use my real income (" + fmtWhole(ov.moneyInCents) + "/mo)",
-      function(){ state.budget.incomeCents = ov.moneyInCents; saveState(); render(); }));
+      "Resume auto income (" + fmtWhole(b.realIncomeCents) + "/mo from settlements)",
+      function(){ state.budget.autoIncome = true; saveState(); render(); }));
+  }
+  if (b.autoRows.length){
+    var autoSection = h("section", "block");
+    autoSection.setAttribute("aria-label", "Automatic budget from bills");
+    autoSection.appendChild(sectionHeading("receipt", "Automatic — from your bills"));
+    var autoList = h("ul", "list");
+    b.autoRows.forEach(function(row){
+      var li = h("li");
+      var grow = h("div", "grow");
+      var remaining = row.plannedCents - row.spentCents;
+      add(grow, h("p", "name", row.name),
+        h("p", "sub", fmtWhole(row.spentCents) + " paid · " +
+          fmtWhole(remaining) + " left" +
+          (row.count ? " · " + row.count + (row.count === 1 ? " bill" : " bills") : "")));
+      li.appendChild(grow);
+      li.appendChild(h("p", "amt num", fmtWhole(row.plannedCents)));
+      autoList.appendChild(li);
+    });
+    autoSection.appendChild(autoList);
+    main.appendChild(autoSection);
   }
 
   var section = h("section", "block");
   section.setAttribute("aria-label", "Budget categories");
-  section.appendChild(sectionHeading("budget", "Categories"));
+  section.appendChild(sectionHeading("budget", "Your categories"));
   if (!state.budget.categories.length){
     section.appendChild(h("p", "empty", "No categories yet. Add your first one."));
   } else {
@@ -1269,12 +1304,13 @@ function budgetIncomeForm(){
     var cents = dollarsToCents(amountInput.value);
     if (cents == null){ showError("Enter your planned monthly income."); return; }
     state.budget.incomeCents = cents;
+    state.budget.autoIncome = false;
     done();
   });
   var amountInput = textInput(
-    state.budget.incomeCents ? (state.budget.incomeCents / 100).toFixed(2) : "",
+    computeBudget().incomeCents ? (computeBudget().incomeCents / 100).toFixed(2) : "",
     {placeholder:"0.00", inputMode:"decimal"});
-  form.appendChild(field("Income this month ($)", amountInput, true));
+  form.appendChild(field("Income this month ($) — manual override", amountInput, true));
   return finishForm(form);
 }
 function budgetCategoryForm(cat){
