@@ -7,7 +7,7 @@
 <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f7f8f5">
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101511">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' https://accounts.google.com; style-src 'unsafe-inline'; img-src 'self' data:; worker-src 'self'; manifest-src 'self'; connect-src 'self' https://www.googleapis.com https://accounts.google.com; frame-src https://accounts.google.com; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; worker-src 'self'; manifest-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Money Overview">
@@ -265,15 +265,6 @@
 <div id="sheet-root"></div>
 <script>
 "use strict";
-/* ============================================================
-   GOOGLE CLIENT ID — paste your OAuth Web client ID here.
-   Create it in Google Cloud Console > APIs & Services >
-   Credentials > Create Credentials > OAuth client ID > Web
-   application. Authorized JavaScript origin:
-   https://nawap125.github.io
-   Leave empty to disable automatic Drive restore.
-   ============================================================ */
-const GOOGLE_CLIENT_ID = "866408971591-9e0pqhpaqf6rbhlf052ahqffh9gia8oe.apps.googleusercontent.com";
 /* Money Overview Private — public shell, blank seed.
    Your entries save only on this phone (localStorage). Backups are a JSON
    file you send to Google Drive from the share menu and can restore. */
@@ -284,10 +275,6 @@ var lastSavedAt = null;
 var backupStatus = "";
 var backupStatusIsError = false;
 var pendingRestore = null;
-var driveTokenClient = null;
-var driveAccessToken = null; /* memory only, never saved or shown */
-var driveTokenExpiresAt = 0;
-var driveSignedIn = false;
 var SEED_STATE = {
   bills: [],
   income: [],
@@ -716,135 +703,6 @@ function fmtSavedAt(iso){
     d.toLocaleTimeString("en-US", {hour:"numeric", minute:"2-digit"});
 }
 
-/* ---------- Automatic restore from Google Drive (read-only) ----------
-   Signs in with Google Identity Services, scope drive.readonly only.
-   Finds the newest money-overview-backup-*.json in Drive and applies it
-   only when its exportedAt is newer than this phone's last save.
-   This app never uploads data to Drive through the API. */
-function loadGoogleIdentity(){
-  return new Promise(function(resolve, reject){
-    if (window.google && google.accounts && google.accounts.oauth2){
-      resolve(); return;
-    }
-    var el = document.createElement("script");
-    el.src = "https://accounts.google.com/gsi/client";
-    el.async = true;
-    el.onload = function(){ resolve(); };
-    el.onerror = function(){ reject(new Error("gis-load")); };
-    document.head.appendChild(el);
-  });
-}
-function driveTokenValid(){
-  return !!driveAccessToken && Date.now() < driveTokenExpiresAt;
-}
-function requestDriveToken(promptMode){
-  return loadGoogleIdentity().then(function(){
-    return new Promise(function(resolve, reject){
-      if (!driveTokenClient){
-        driveTokenClient = google.accounts.oauth2.initTokenClient({
-          client_id: GOOGLE_CLIENT_ID,
-          scope: "https://www.googleapis.com/auth/drive.readonly",
-          callback: function(){},
-          error_callback: function(){}
-        });
-      }
-      driveTokenClient.callback = function(resp){
-        if (resp && resp.access_token){
-          driveAccessToken = resp.access_token;
-          driveTokenExpiresAt = Date.now() +
-            ((resp.expires_in ? Number(resp.expires_in) : 3600) * 1000);
-          driveSignedIn = true;
-          resolve(driveAccessToken);
-        } else {
-          reject(new Error("no-token"));
-        }
-      };
-      driveTokenClient.error_callback = function(err){
-        reject(err || new Error("token-error"));
-      };
-      driveTokenClient.requestAccessToken({prompt: promptMode});
-    });
-  });
-}
-function driveGet(url){
-  return fetch(url, {
-    headers: {Authorization: "Bearer " + driveAccessToken}
-  }).then(function(r){
-    if (!r.ok) throw new Error("drive-" + r.status);
-    return r;
-  });
-}
-function checkDriveForUpdate(manual){
-  if (!GOOGLE_CLIENT_ID) return Promise.resolve(false);
-  var q = encodeURIComponent(
-    "name contains 'money-overview-backup-' and trashed=false");
-  var listUrl = "https://www.googleapis.com/drive/v3/files?q=" + q +
-    "&orderBy=modifiedTime%20desc&pageSize=20" +
-    "&fields=files(id,name,modifiedTime)";
-  return driveGet(listUrl)
-    .then(function(r){ return r.json(); })
-    .then(function(list){
-      var files = (list.files || []).filter(function(f){
-        return /^money-overview-backup-.*\.json$/.test(f.name || "");
-      });
-      if (!files.length){
-        if (manual) setBackupStatus("No Money backup found in Google Drive yet.");
-        return false;
-      }
-      return driveGet("https://www.googleapis.com/drive/v3/files/" +
-          encodeURIComponent(files[0].id) + "?alt=media")
-        .then(function(r){ return r.json(); })
-        .then(function(parsed){
-          if (!parsed || (parsed.app && parsed.app !== "money-overview")){
-            if (manual) setBackupStatus("That Drive file isn't a Money backup.", true);
-            return false;
-          }
-          var restored = normalizeState(parsed.data ? parsed.data : parsed);
-          var exportedAt = parsed.exportedAt || null;
-          if (!restored || !exportedAt || isNaN(new Date(exportedAt).getTime())){
-            if (manual) setBackupStatus("That Drive backup couldn't be read.", true);
-            return false;
-          }
-          var localTime = lastSavedAt ? new Date(lastSavedAt).getTime() : 0;
-          if (new Date(exportedAt).getTime() <= localTime){
-            if (manual) setBackupStatus("Already up to date with your Drive backup.");
-            return false;
-          }
-          state = restored;
-          pendingRestore = null;
-          saveState();
-          setBackupStatus("Updated from Drive backup " + fmtSavedAt(exportedAt));
-          return true;
-        });
-    })
-    .catch(function(){
-      if (manual){
-        setBackupStatus("Couldn't check Google Drive. Try signing in again.", true);
-      }
-      return false;
-    });
-}
-function signInForDriveRestore(){
-  if (!GOOGLE_CLIENT_ID){
-    setBackupStatus("Automatic Drive restore isn't set up yet. Manual Restore below still works.", true);
-    return;
-  }
-  setBackupStatus("Signing in with Google…");
-  requestDriveToken("")
-    .then(function(){ return checkDriveForUpdate(true); })
-    .catch(function(){
-      setBackupStatus("Google sign-in didn't finish. Tap again to retry.", true);
-    });
-}
-function initDriveAutoRestore(){
-  if (!GOOGLE_CLIENT_ID) return;
-  /* Silent attempt on open: prompt "none" never shows UI. If Google
-     needs interaction, it fails quietly and the button in the Backup
-     card is the way in. */
-  requestDriveToken("none")
-    .then(function(){ return checkDriveForUpdate(false); })
-    .catch(function(){ /* stay silent; manual button remains */ });
-}
 function backupSection(){
   var section = h("section", "block");
   section.setAttribute("aria-label", "Backup");
@@ -856,9 +714,8 @@ function backupSection(){
       "✓ Saved on this phone" +
       (lastSavedAt ? " · last saved " + fmtSavedAt(lastSavedAt) : "")));
     add(card, h("p", "explain",
-      "Every change saves here automatically. Sign in with Google and " +
-      "this app checks Drive on open, restoring the newest backup when " +
-      "it is newer than this phone. Backing up stays manual below."));
+      "Every change saves here automatically. Back up to Google Drive " +
+      "to keep a copy, and restore from that file when you need it."));
   } else {
     add(card, h("p", "savedline warn", "Saving isn't available in this view"));
     add(card, h("p", "explain",
@@ -866,21 +723,7 @@ function backupSection(){
       "this phone automatically. You can still back up to Google Drive below."));
   }
 
-  var signInBtn = btn("cta",
-    driveSignedIn ? "Check Google Drive for update"
-                  : "Sign in with Google for auto-restore",
-    driveSignedIn
-      ? function(){ checkDriveForUpdate(true); }
-      : signInForDriveRestore);
-  signInBtn.setAttribute("aria-label",
-    "Sign in with Google to automatically restore the newest Money backup from Drive");
-  card.appendChild(signInBtn);
-  if (!GOOGLE_CLIENT_ID){
-    add(card, h("p", "explain",
-      "Automatic restore needs a one-time Google setup. Manual Restore below works now."));
-  }
-
-  card.appendChild(btn("dashed", "Back up to Google Drive", sendBackupToDrive));
+  card.appendChild(btn("cta", "Back up to Google Drive", sendBackupToDrive));
 
   var fileInput = h("input");
   fileInput.type = "file";
@@ -919,9 +762,8 @@ function backupSection(){
 
   var steps = h("ul", "steps");
   add(steps,
-    h("li", null, "Back up: tap the green button, then pick Google Drive."),
-    h("li", null, "Auto-restore: sign in with Google once; on open, the newest Drive backup loads if it is newer."),
-    h("li", null, "Manual restore: tap Restore, then pick your backup file from Google Drive."));
+    h("li", null, "Back up: tap Back up to Google Drive, then pick Drive."),
+    h("li", null, "Restore: tap Restore from backup, then pick money-overview-backup.json from your Money Overview Backup folder in Drive."));
   var standalone = false;
   try {
     standalone = window.navigator.standalone === true ||
@@ -2031,7 +1873,6 @@ function maintenanceForm(entry){
 }
 
 render();
-initDriveAutoRestore();
 </script>
 <script>
 if ("serviceWorker" in navigator) {
