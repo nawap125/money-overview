@@ -7,7 +7,7 @@
 <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f7f8f5">
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101511">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; worker-src 'self'; manifest-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' https://accounts.google.com; style-src 'unsafe-inline'; img-src 'self' data:; worker-src 'self'; manifest-src 'self'; connect-src 'self' https://www.googleapis.com https://accounts.google.com; frame-src https://accounts.google.com; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Money Overview">
@@ -248,16 +248,30 @@
   .backupcard .dashed{margin-top:8px}
   .backupcard .confirmrow{margin-top:12px}
   .backupcard .confirmrow .yes{background:var(--accent)}
-  .restore-side{position:fixed;right:max(env(safe-area-inset-right,0px),0px);top:50%;transform:translateY(-50%);z-index:45;
+  .settings-side{position:fixed;right:max(env(safe-area-inset-right,0px),0px);top:50%;transform:translateY(-50%);z-index:45;
     min-width:44px;min-height:96px;padding:12px 8px;border-radius:14px 0 0 14px;background:var(--accent);color:var(--on-accent);
     font-size:14px;font-weight:700;letter-spacing:.02em;writing-mode:vertical-rl;box-shadow:0 4px 16px rgba(0,0,0,.25)}
-  .restore-side:active{opacity:.85}
+  .settings-side:active{opacity:.85}
 
+
+  .settingspanel{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center}
+  .settingspanel[hidden]{display:none}
+  .settingsbox{background:var(--surface);color:var(--text);width:100%;max-width:520px;border-radius:20px 20px 0 0;padding:20px 20px calc(20px + env(safe-area-inset-bottom,0px));box-shadow:0 -4px 24px rgba(0,0,0,.25)}
+  .settingsbox h2{margin:0 0 4px;font-size:20px}
+  .settingsbox .explain{color:var(--dim);margin:0 0 8px}
+  .settingsbox button{width:100%;min-height:52px;border-radius:16px;padding:14px;font-weight:600;margin-top:10px}
+  .settingsbox .primary{background:var(--accent);color:var(--on-accent)}
+  .settingsbox .secondary{background:var(--bg);color:var(--text);border:1px dashed var(--border)}
+  .settingsbox .closebtn{background:none;color:var(--dim);font-weight:500}
+  .settingsbox .status{margin-top:12px;font-weight:500}
+  .settingsbox .status.error{color:var(--danger)}
+  .settingsbox .confirmrow{display:flex;gap:8px}
+  .settingsbox .confirmrow button{flex:1}
   @media (prefers-reduced-motion:reduce){
     .bar>div{transition:none}
   }
   @media print{
-    nav.tabs,.overlay,.cta,.dashed,.textbtn,.restore-side{display:none!important}
+    nav.tabs,.overlay,.cta,.dashed,.textbtn,.settings-side{display:none!important}
     main{padding-bottom:24px}
     .card,.list,.buffer,.dedcard,.truckcard,.fund{border:1px solid var(--border)}
   }
@@ -266,8 +280,26 @@
 <body>
 <main id="main"></main>
 <nav class="tabs" aria-label="Money pages"><div class="inner" id="tabbar"></div></nav>
-<button type="button" class="restore-side" id="restore-side" aria-label="Restore from backup file">Restore</button>
-<input type="file" id="restore-side-input" accept=".json,application/json" hidden aria-label="Pick a Money backup file">
+<button type="button" class="settings-side" id="settings-side" aria-label="Open settings">Settings</button>
+<div class="settingspanel" id="settings-panel" hidden role="dialog" aria-modal="true" aria-label="Settings">
+  <div class="settingsbox">
+    <h2>Settings</h2>
+    <p class="explain">Backup and restore, in one place.</p>
+    <button type="button" class="primary" id="settings-signin">Sign in with Google for auto-restore</button>
+    <button type="button" class="secondary" id="settings-backup">Back up to Google Drive</button>
+    <button type="button" class="secondary" id="settings-restore">Restore from backup file</button>
+    <input type="file" id="settings-file" accept=".json,application/json" hidden aria-label="Pick a Money backup file">
+    <div id="settings-confirm" hidden>
+      <p class="status" id="settings-confirm-text"></p>
+      <div class="confirmrow">
+        <button type="button" class="primary" id="settings-yes">Yes, restore it</button>
+        <button type="button" class="secondary" id="settings-keep">Keep mine</button>
+      </div>
+    </div>
+    <p class="status" id="settings-status" aria-live="polite"></p>
+    <button type="button" class="closebtn" id="settings-close">Close</button>
+  </div>
+</div>
 <div id="sheet-root"></div>
 <script>
 "use strict";
@@ -681,7 +713,7 @@ function sendBackupToDrive(){
     setBackupStatus("Backup downloaded. Move it into Google Drive from Files so you keep a copy.");
   }
 }
-function readRestoreFile(file){
+function readRestoreFile(file, fromSettings){
   var reader = new FileReader();
   reader.onload = function(){
     var parsed = null;
@@ -696,6 +728,7 @@ function readRestoreFile(file){
     }
     pendingRestore = {data: restored, exportedAt: parsed.exportedAt || null};
     backupStatus = "";
+    if (fromSettings){ refreshSettingsConfirm(); settingsStatus(""); return; }
     page = "overview";
     render();
     scrollToBackup();
@@ -709,18 +742,116 @@ function scrollToBackup(){
   var el = document.getElementById("backup-section");
   if (el) el.scrollIntoView({block:"start"});
 }
+/* ---------- Settings panel + Google auto-restore ---------- */
+var GOOGLE_CLIENT_ID = "866408971591-9e0pqhpaqf6rbhlf052ahqffh9gia8oe.apps.googleusercontent.com";
+var googleTokenClient = null;
+function settingsStatus(msg, isError){
+  var el = document.getElementById("settings-status");
+  if (el){ el.textContent = msg || ""; el.className = "status" + (isError ? " error" : ""); }
+}
+function openSettings(){
+  var panel = document.getElementById("settings-panel");
+  if (panel) panel.hidden = false;
+  refreshSettingsConfirm();
+}
+function closeSettings(){
+  var panel = document.getElementById("settings-panel");
+  if (panel) panel.hidden = true;
+}
+function refreshSettingsConfirm(){
+  var box = document.getElementById("settings-confirm");
+  var text = document.getElementById("settings-confirm-text");
+  if (!box || !text) return;
+  if (pendingRestore){
+    var when = pendingRestore.exportedAt ? " from " + fmtSavedAt(pendingRestore.exportedAt) : "";
+    text.textContent = "Replace what's on this phone with the backup" + when + "?";
+    box.hidden = false;
+  } else box.hidden = true;
+}
+function applyDriveBackup(parsed){
+  var restored = parsed && parsed.app === "money-overview"
+    ? normalizeState(parsed.data) : null;
+  if (!restored){ settingsStatus("That Drive file doesn't look like a Money backup.", true); return; }
+  var exported = parsed.exportedAt ? new Date(parsed.exportedAt).getTime() : 0;
+  var local = lastSavedAt ? new Date(lastSavedAt).getTime() : 0;
+  if (exported && local && exported <= local){
+    settingsStatus("Already up to date. Drive backup is not newer than this phone.");
+    return;
+  }
+  state = restored;
+  saveState();
+  render();
+  settingsStatus("Updated from Drive backup" +
+    (parsed.exportedAt ? " " + fmtSavedAt(parsed.exportedAt) : "") + ".");
+}
+function fetchDriveBackup(token){
+  settingsStatus("Checking Google Drive…");
+  var q = encodeURIComponent("name = 'money-overview-backup.json' and trashed = false");
+  fetch("https://www.googleapis.com/drive/v3/files?q=" + q +
+      "&orderBy=modifiedTime desc&pageSize=1&fields=files(id,name,modifiedTime)",
+      {headers:{Authorization:"Bearer " + token}})
+    .then(function(r){ if (!r.ok) throw new Error(r.status); return r.json(); })
+    .then(function(data){
+      if (!data.files || !data.files.length){
+        settingsStatus("No money-overview-backup.json found in Drive yet.", true); return null;
+      }
+      return fetch("https://www.googleapis.com/drive/v3/files/" +
+        encodeURIComponent(data.files[0].id) + "?alt=media",
+        {headers:{Authorization:"Bearer " + token}});
+    })
+    .then(function(r){ return r ? r.json() : null; })
+    .then(function(parsed){ if (parsed) applyDriveBackup(parsed); })
+    .catch(function(){ settingsStatus("Couldn't read Drive. Check sign-in and try again.", true); });
+}
+function googleSignIn(){
+  settingsStatus("Opening Google sign-in…");
+  function start(){
+    if (!googleTokenClient){
+      googleTokenClient = google.accounts.oauth2.initTokenClient({
+        client_id: GOOGLE_CLIENT_ID,
+        scope: "https://www.googleapis.com/auth/drive.readonly",
+        callback: function(resp){
+          if (resp && resp.access_token) fetchDriveBackup(resp.access_token);
+          else settingsStatus("Google sign-in was not completed.", true);
+        },
+        error_callback: function(){
+          settingsStatus("Google blocked sign-in. Your account may not be a test user yet.", true);
+        }
+      });
+    }
+    googleTokenClient.requestAccessToken();
+  }
+  if (window.google && google.accounts) { start(); return; }
+  var script = document.createElement("script");
+  script.src = "https://accounts.google.com/gsi/client";
+  script.onload = start;
+  script.onerror = function(){ settingsStatus("Couldn't load Google sign-in.", true); };
+  document.head.appendChild(script);
+}
 (function(){
-  var sideBtn = document.getElementById("restore-side");
-  var sideInput = document.getElementById("restore-side-input");
-  if (!sideBtn || !sideInput) return;
-  sideInput.addEventListener("change", function(){
-    if (sideInput.files && sideInput.files[0]) readRestoreFile(sideInput.files[0]);
-    sideInput.value = "";
+  var sideBtn = document.getElementById("settings-side");
+  var panel = document.getElementById("settings-panel");
+  var fileInput = document.getElementById("settings-file");
+  if (!sideBtn || !panel) return;
+  sideBtn.addEventListener("click", openSettings);
+  document.getElementById("settings-close").addEventListener("click", closeSettings);
+  panel.addEventListener("click", function(e){ if (e.target === panel) closeSettings(); });
+  document.getElementById("settings-signin").addEventListener("click", googleSignIn);
+  document.getElementById("settings-backup").addEventListener("click", sendBackupToDrive);
+  document.getElementById("settings-restore").addEventListener("click", function(){ fileInput.click(); });
+  fileInput.addEventListener("change", function(){
+    if (fileInput.files && fileInput.files[0]) readRestoreFile(fileInput.files[0], true);
+    fileInput.value = "";
   });
-  sideBtn.addEventListener("click", function(){
-    if (page !== "overview"){ page = "overview"; render(); }
-    scrollToBackup();
-    sideInput.click();
+  document.getElementById("settings-yes").addEventListener("click", function(){
+    if (!pendingRestore) return;
+    state = pendingRestore.data;
+    pendingRestore = null;
+    saveState(); render(); refreshSettingsConfirm();
+    settingsStatus("Restored. Your numbers are back on this phone.");
+  });
+  document.getElementById("settings-keep").addEventListener("click", function(){
+    pendingRestore = null; refreshSettingsConfirm(); settingsStatus("");
   });
 })();
 function fmtSavedAt(iso){
