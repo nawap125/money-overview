@@ -1,7 +1,7 @@
 {
   "name": "Money Overview Private",
   "short_name": "Money Overview",
-  "description": "Personal, family, and business money overview. Entries save on your phone only.",
+  "description": "Personal, family, and business money overview with a zero-based budget. Entries save on your phone only.",
   "lang": "en",
   "start_url": "./",
   "scope": "./",

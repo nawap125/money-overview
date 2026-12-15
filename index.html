@@ -19,8 +19,8 @@
   :root{
     color-scheme:dark;
     --bg:#000000; --surface:#1c1c1e; --surface2:#2c2c2e; --text:#ffffff; --dim:#98989f;
-    --border:rgba(84,84,88,.55); --accent:#30d158; --on-accent:#000000;
-    --warn:#ff9f0a; --danger:#ff453a; --radius:10px;
+    --border:rgba(84,84,88,.55); --accent:#7d9b86; --on-accent:#000000;
+    --warn:#c99a5b; --danger:#cf7168; --radius:10px;
     --nav-bg:rgba(28,28,30,.72); --fill:rgba(118,118,128,.24);
   }
   *{box-sizing:border-box}
@@ -104,7 +104,7 @@
 
   .paidbox{flex-shrink:0;width:44px;height:44px;border-radius:50%;border:0;box-shadow:inset 0 0 0 1.5px #48484a;
     display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:700;color:transparent}
-  .paidbox[aria-checked="true"]{box-shadow:none;background:var(--accent);color:#fff}
+  .paidbox[aria-checked="true"]{box-shadow:none;background:var(--accent);color:#000}
 
   .dashed{margin-top:12px;width:100%;min-height:50px;border-radius:12px;border:0;background:var(--surface);
     padding:12px;font-weight:600;color:var(--accent)}
@@ -189,7 +189,7 @@
   nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:40;border-top:1px solid var(--border);
     background:var(--nav-bg);-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);
     padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
-  nav.tabs .inner{max-width:672px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr);padding:0 4px}
+  nav.tabs .inner{max-width:672px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr);padding:0 4px}
   nav.tabs button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;
     gap:2px;min-height:50px;padding:6px 4px 2px;color:var(--dim)}
   nav.tabs button .bar-top{display:none}
@@ -236,18 +236,19 @@
   details.more{margin-top:20px}
   details.more summary{min-height:44px;cursor:pointer;padding:8px 0;font-weight:600;color:var(--text)}
 
-  .backupcard{margin-top:12px;background:var(--surface);border-radius:10px;padding:20px}
-  .backupcard .savedline{font-weight:600;color:var(--text)}
-  .backupcard .savedline.warn{color:var(--warn)}
-  .backupcard .explain{margin-top:6px;color:var(--dim)}
-  .backupcard .steps{margin-top:12px;color:var(--dim);font-size:14px}
-  .backupcard .steps li{margin-top:4px}
-  .backupcard .status{margin-top:12px;font-weight:500}
-  .backupcard .status.error{color:var(--danger)}
-  .backupcard .cta{margin-top:16px}
-  .backupcard .dashed{margin-top:8px}
-  .backupcard .confirmrow{margin-top:12px}
-  .backupcard .confirmrow .yes{background:var(--accent)}
+  .budgethero{margin-top:20px;background:var(--surface);border-radius:10px;padding:20px;text-align:center}
+  .budgethero .label{font-size:13px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--dim)}
+  .budgethero .big{margin-top:2px;font-size:40px;line-height:1.1;font-weight:700;letter-spacing:-.02em}
+  .budgethero .big.negative{color:var(--danger)}
+  .budgethero .sub{margin-top:4px;font-size:15px;color:var(--dim)}
+  .budgetcat{display:block;width:100%;text-align:left;padding:11px 0;min-height:52px}
+  .budgetcat .row{display:flex;align-items:center;gap:12px}
+  .budgetcat .grow{flex:1;min-width:0}
+  .budgetcat .name{display:block;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .budgetcat .sub{display:block;font-size:14px;color:var(--dim)}
+  .budgetcat .sub.over{color:var(--danger);font-weight:600}
+  .budgetcat .amt{font-size:18px;font-weight:500;white-space:nowrap}
+  .bar.over>div{background:var(--danger)}
   .settingspanel{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.5);display:flex;align-items:flex-end;justify-content:center}
   .settingspanel[hidden]{display:none}
   .settingsbox{background:#1c1c1e;color:var(--text);width:100%;max-width:520px;border-radius:12px 12px 0 0;
@@ -282,7 +283,7 @@
 </style>
 </head>
 <body>
-<header class="topbar"><div class="inner"><span class="mark"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="13" width="4" height="7" rx="2" fill="#98989f"/><rect x="10" y="9" width="4" height="11" rx="2" fill="#98989f"/><rect x="16" y="5" width="4" height="15" rx="2" fill="#30d158"/></svg></span><span class="word">Money Overview</span><button type="button" class="gear" id="settings-gear" aria-label="Open settings"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/></svg></button></div></header>
+<header class="topbar"><div class="inner"><span class="mark"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12" rx="2.5" fill="none" stroke="#7d9b86" stroke-width="1.8"/><circle cx="12" cy="12" r="3.2" fill="#7d9b86"/><circle cx="5.8" cy="9.2" r=".9" fill="#98989f"/><circle cx="18.2" cy="14.8" r=".9" fill="#98989f"/></svg></span><span class="word">Money Overview</span><button type="button" class="gear" id="settings-gear" aria-label="Open settings"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/></svg></button></div></header>
 <main id="main"></main>
 <nav class="tabs" aria-label="Money pages"><div class="inner" id="tabbar"></div></nav>
 <div class="settingspanel" id="settings-panel" hidden role="dialog" aria-modal="true" aria-label="Settings">
@@ -316,8 +317,6 @@ var STORAGE_KEY = "money-overview-v1";
 var storageOk = true;
 var hadStoredData = false;
 var lastSavedAt = null;
-var backupStatus = "";
-var backupStatusIsError = false;
 var pendingRestore = null;
 var SEED_STATE = {
   bills: [],
@@ -327,6 +326,16 @@ var SEED_STATE = {
   deductions: [],
   maintenance: [],
   statements: [],
+  budget: {incomeCents:0, categories:[
+    {id:1, name:"Giving", plannedCents:0, spentCents:0},
+    {id:2, name:"Housing", plannedCents:0, spentCents:0},
+    {id:3, name:"Food", plannedCents:0, spentCents:0},
+    {id:4, name:"Transportation", plannedCents:0, spentCents:0},
+    {id:5, name:"Utilities", plannedCents:0, spentCents:0},
+    {id:6, name:"Insurance", plannedCents:0, spentCents:0},
+    {id:7, name:"Savings", plannedCents:0, spentCents:0},
+    {id:8, name:"Personal", plannedCents:0, spentCents:0}
+  ]},
   truck: {
     truckNumber:"", ownerCode:"",
     leaseStartedOn:null, leaseEndsOn:null,
@@ -351,6 +360,20 @@ function normalizeState(data){
   if (!data.truck || typeof data.truck !== "object") return null;
   var merged = cloneData(SEED_STATE);
   arrays.forEach(function(key){ merged[key] = data[key]; });
+  if (data.budget && typeof data.budget === "object"){
+    merged.budget = {
+      incomeCents: Number.isFinite(data.budget.incomeCents) ? data.budget.incomeCents : 0,
+      categories: Array.isArray(data.budget.categories)
+        ? data.budget.categories.filter(function(c){
+            return c && typeof c.name === "string";
+          }).map(function(c, i){
+            return {id: Number.isFinite(c.id) ? c.id : i + 1, name: c.name,
+              plannedCents: Number.isFinite(c.plannedCents) ? c.plannedCents : 0,
+              spentCents: Number.isFinite(c.spentCents) ? c.spentCents : 0};
+          })
+        : cloneData(SEED_STATE.budget.categories)
+    };
+  }
   merged.settings = Object.assign({}, SEED_STATE.settings, data.settings);
   merged.truck = Object.assign({}, SEED_STATE.truck, data.truck);
   return merged;
@@ -394,11 +417,13 @@ var SECTIONS = [
 ];
 var PAGES = [
   {key:"overview", label:"Overview"},
+  {key:"budget", label:"Budget"},
   {key:"personal", label:"Personal"},
   {key:"family", label:"Family"},
   {key:"business", label:"Business"}
 ];
 var PAGE_SUB = {
+  budget:"Give every dollar a job",
   personal:"Your bills & accounts",
   family:"Bills you carry for family",
   business:"Business bills, truck & income"
@@ -421,6 +446,7 @@ var ICON_PATHS = {
   family:[["circle",{cx:9,cy:8,r:3.5}],["path",{d:"M2.5 20c.8-3.4 3.3-5 6.5-5s5.7 1.6 6.5 5"}],
     ["circle",{cx:17.5,cy:9,r:2.7}],["path",{d:"M16.2 15.2c2.7.2 4.6 1.7 5.3 4.8"}]],
   business:[["rect",{x:3,y:7,width:18,height:13,rx:2}],["path",{d:"M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"}],["path",{d:"M3 13h18"}]],
+  budget:[["circle",{cx:12,cy:12,r:9}],["path",{d:"M12 3v9l6.5 4"}]],
   wallet:[["rect",{x:3,y:6,width:18,height:13,rx:2}],["path",{d:"M3 10h18"}],["path",{d:"M16.5 15h.01"}]],
   calendar:[["rect",{x:3,y:5,width:18,height:16,rx:2}],["path",{d:"M3 10h18M8 3v4M16 3v4"}]],
   shield:[["path",{d:"M12 3l7 2.6V12c0 4.4-3 7.4-7 9-4-1.6-7-4.6-7-9V5.6z"}],["path",{d:"m9 12 2 2 4-4"}]],
@@ -453,12 +479,15 @@ function logoMark(){
   var svg=document.createElementNS("http://www.w3.org/2000/svg","svg");
   svg.setAttribute("viewBox","0 0 24 24");svg.setAttribute("width",22);svg.setAttribute("height",22);
   svg.setAttribute("aria-hidden","true");
-  [[4,13,4,7],[10,9,4,11],[16,5,4,15]].forEach(function(r){
-    var el=document.createElementNS("http://www.w3.org/2000/svg","rect");
-    el.setAttribute("x",r[0]);el.setAttribute("y",r[1]);el.setAttribute("width",r[2]);
-    el.setAttribute("height",r[3]);el.setAttribute("rx",2);el.setAttribute("fill",r[0]===16?"var(--accent)":"#98989f");
-    svg.appendChild(el);
-  });
+  var bill=document.createElementNS("http://www.w3.org/2000/svg","rect");
+  bill.setAttribute("x",2.5);bill.setAttribute("y",6);bill.setAttribute("width",19);
+  bill.setAttribute("height",12);bill.setAttribute("rx",2.5);bill.setAttribute("fill","none");
+  bill.setAttribute("stroke","var(--accent)");bill.setAttribute("stroke-width",1.8);
+  svg.appendChild(bill);
+  var coin=document.createElementNS("http://www.w3.org/2000/svg","circle");
+  coin.setAttribute("cx",12);coin.setAttribute("cy",12);coin.setAttribute("r",3.2);
+  coin.setAttribute("fill","var(--accent)");
+  svg.appendChild(coin);
   return svg;
 }
 /* DOM helper — text always goes through textContent. */
@@ -687,7 +716,7 @@ function summaryRow(iconName, label, value, sub, strong, last, onClick){
   var cls = "srow" + (strong ? " strong" : "") + (last ? " last" : "");
   var row;
   if (onClick){
-    row = btn(cls, null, onClick, "Go to " + label + " bills");
+    row = btn(cls, null, onClick, "Open " + label);
     inner.push(h("span", "chev", "›"));
   } else {
     row = h("div", cls);
@@ -698,9 +727,7 @@ function summaryRow(iconName, label, value, sub, strong, last, onClick){
 
 /* ---------- Google Drive backup ---------- */
 function setBackupStatus(msg, isError){
-  backupStatus = msg;
-  backupStatusIsError = !!isError;
-  render();
+  settingsStatus(msg, isError);
 }
 function backupFileName(){
   return "money-overview-backup-" + todayKey() + ".json";
@@ -740,25 +767,18 @@ function readRestoreFile(file, fromSettings){
       ? normalizeState(parsed.data ? parsed.data : parsed) : null;
     if (!restored){
       pendingRestore = null;
-      page = "overview";
+      refreshSettingsConfirm();
       setBackupStatus("That file doesn't look like a Money backup. Pick the money-overview-backup file from Google Drive.", true);
       return;
     }
     pendingRestore = {data: restored, exportedAt: parsed.exportedAt || null};
-    backupStatus = "";
-    if (fromSettings){ refreshSettingsConfirm(); settingsStatus(""); return; }
-    page = "overview";
-    render();
-    scrollToBackup();
+    refreshSettingsConfirm();
+    settingsStatus("");
   };
   reader.onerror = function(){
     setBackupStatus("Couldn't read that file. Try picking it again.", true);
   };
   reader.readAsText(file);
-}
-function scrollToBackup(){
-  var el = document.getElementById("backup-section");
-  if (el) el.scrollIntoView({block:"start"});
 }
 /* ---------- Settings panel + Google auto-restore ---------- */
 var GOOGLE_CLIENT_ID = "866408971591-9e0pqhpaqf6rbhlf052ahqffh9gia8oe.apps.googleusercontent.com";
@@ -879,80 +899,145 @@ function fmtSavedAt(iso){
     d.toLocaleTimeString("en-US", {hour:"numeric", minute:"2-digit"});
 }
 
-function backupSection(){
+
+/* ---------- Budget (zero-based: income minus planned = left) ---------- */
+function computeBudget(){
+  var cats = state.budget.categories;
+  var planned = cats.reduce(function(s2, c){ return s2 + c.plannedCents; }, 0);
+  var spent = cats.reduce(function(s2, c){ return s2 + c.spentCents; }, 0);
+  return {incomeCents: state.budget.incomeCents, plannedCents: planned,
+    spentCents: spent, leftCents: state.budget.incomeCents - planned};
+}
+function renderBudget(main){
+  var b = computeBudget();
+  var month = new Date().toLocaleDateString("en-US", {month:"long", year:"numeric"});
+  main.appendChild(h("h1", "largetitle", "Budget"));
+  var sub = h("p", "sub", month + " · " + PAGE_SUB.budget);
+  sub.style.color = "var(--dim)";
+  main.appendChild(sub);
+
+  var hero = h("section", "budgethero");
+  hero.setAttribute("aria-label", "Left to budget");
+  add(hero, h("p", "label", "Left to budget"));
+  add(hero, h("p", "big num" + (b.leftCents < 0 ? " negative" : ""), fmtWhole(b.leftCents)));
+  add(hero, h("p", "sub",
+    b.incomeCents === 0 ? "Add your planned income to start."
+    : b.leftCents === 0 ? "Every dollar has a job."
+    : b.leftCents > 0 ? "Give the rest a job below."
+    : "Planned more than income. Trim a category."));
+  main.appendChild(hero);
+
+  var summary = h("section", "card summary");
+  summary.setAttribute("aria-label", "Budget summary");
+  summary.appendChild(summaryRow("wallet", "Planned income",
+    fmtWhole(b.incomeCents), "Tap to edit", true, false,
+    function(){ openSheet(budgetIncomeForm()); }));
+  summary.appendChild(summaryRow("receipt", "Planned",
+    b.plannedCents === 0 ? "$0" : "−" + fmtWhole(b.plannedCents),
+    state.budget.categories.length + " categories", false, false, null));
+  summary.appendChild(summaryRow("budget", "Spent so far",
+    fmtWhole(b.spentCents),
+    b.plannedCents > 0
+      ? Math.round(b.spentCents / b.plannedCents * 100) + "% of planned" : null,
+    false, true, null));
+  main.appendChild(summary);
+
   var section = h("section", "block");
-  section.id = "backup-section";
-  section.setAttribute("aria-label", "Backup");
-  section.appendChild(sectionHeading("cloud", "Backup"));
-  var card = h("div", "backupcard");
-
-  if (storageOk){
-    add(card, h("p", "savedline",
-      "✓ Saved on this phone" +
-      (lastSavedAt ? " · last saved " + fmtSavedAt(lastSavedAt) : "")));
-    add(card, h("p", "explain",
-      "Every change saves here automatically. Back up to Google Drive " +
-      "to keep a copy, and restore from that file when you need it."));
+  section.setAttribute("aria-label", "Budget categories");
+  section.appendChild(sectionHeading("budget", "Categories"));
+  if (!state.budget.categories.length){
+    section.appendChild(h("p", "empty", "No categories yet. Add your first one."));
   } else {
-    add(card, h("p", "savedline warn", "Saving isn't available in this view"));
-    add(card, h("p", "explain",
-      "Open Money from your home screen and your changes will save on " +
-      "this phone automatically. You can still back up to Google Drive below."));
+    var list = h("ul", "list");
+    state.budget.categories.forEach(function(cat){
+      var li = h("li");
+      var rowBtn = btn("budgetcat", null, function(){
+        openSheet(budgetCategoryForm(cat));
+      }, "Edit budget category " + cat.name);
+      var row = h("span", "row");
+      var grow = h("span", "grow");
+      var remaining = cat.plannedCents - cat.spentCents;
+      var over = remaining < 0;
+      add(grow, h("span", "name", cat.name));
+      add(grow, h("span", "sub" + (over ? " over" : ""),
+        fmtWhole(cat.spentCents) + " spent · " +
+        (over ? fmtWhole(-remaining) + " over" : fmtWhole(remaining) + " left")));
+      add(row, grow, h("span", "amt num", fmtWhole(cat.plannedCents)),
+        h("span", "chev", "›"));
+      rowBtn.appendChild(row);
+      var pct = cat.plannedCents > 0
+        ? Math.min(100, Math.round(cat.spentCents / cat.plannedCents * 100))
+        : (cat.spentCents > 0 ? 100 : 0);
+      var bar = h("div", "bar thin" + (over ? " over" : ""));
+      bar.setAttribute("role", "progressbar");
+      bar.setAttribute("aria-valuenow", pct);
+      bar.setAttribute("aria-valuemin", "0");
+      bar.setAttribute("aria-valuemax", "100");
+      bar.setAttribute("aria-label", cat.name + " " + pct + "% spent");
+      var fill = h("div"); fill.style.width = pct + "%";
+      bar.appendChild(fill);
+      rowBtn.appendChild(bar);
+      li.appendChild(rowBtn);
+      list.appendChild(li);
+    });
+    section.appendChild(list);
   }
-
-  card.appendChild(btn("cta", "Back up to Google Drive", sendBackupToDrive));
-
-  var fileInput = h("input");
-  fileInput.type = "file";
-  fileInput.accept = ".json,application/json";
-  fileInput.hidden = true;
-  fileInput.setAttribute("aria-label", "Pick a Money backup file");
-  fileInput.addEventListener("change", function(){
-    if (fileInput.files && fileInput.files[0]) readRestoreFile(fileInput.files[0]);
-    fileInput.value = "";
-  });
-  card.appendChild(fileInput);
-  card.appendChild(btn("dashed", "Restore from backup", function(){
-    fileInput.click();
+  section.appendChild(btn("dashed", "+ Add category", function(){
+    openSheet(budgetCategoryForm(null));
   }));
-
-  if (pendingRestore){
-    var when = pendingRestore.exportedAt
-      ? " from " + fmtSavedAt(pendingRestore.exportedAt) : "";
-    add(card, h("p", "status",
-      "Replace what's on this phone with the backup" + when + "?"));
-    var row = h("div", "confirmrow");
-    row.appendChild(btn("yes", "Yes, restore it", function(){
-      state = pendingRestore.data;
-      pendingRestore = null;
-      saveState();
-      setBackupStatus("Restored. Your numbers are back on this phone.");
-    }));
-    row.appendChild(btn("keep", "Keep mine", function(){
-      pendingRestore = null;
-      render();
-    }));
-    card.appendChild(row);
-  } else if (backupStatus){
-    add(card, h("p", "status" + (backupStatusIsError ? " error" : ""), backupStatus));
-  }
-
-  var steps = h("ul", "steps");
-  add(steps,
-    h("li", null, "Back up: tap Back up to Google Drive, then pick Drive."),
-    h("li", null, "Restore: tap Restore from backup, then pick money-overview-backup.json from your Money Overview Backup folder in Drive."));
-  var standalone = false;
-  try {
-    standalone = window.navigator.standalone === true ||
-      window.matchMedia("(display-mode: standalone)").matches;
-  } catch (e) { standalone = false; }
-  if (!standalone){
-    add(steps, h("li", null,
-      "Home screen: open this in Safari, tap Share, then Add to Home Screen."));
-  }
-  card.appendChild(steps);
-  section.appendChild(card);
-  return section;
+  main.appendChild(section);
+}
+function budgetIncomeForm(){
+  var form = formShell("Planned income", function(showError){
+    var cents = dollarsToCents(amountInput.value);
+    if (cents == null){ showError("Enter your planned monthly income."); return; }
+    state.budget.incomeCents = cents;
+    done();
+  });
+  var amountInput = textInput(
+    state.budget.incomeCents ? (state.budget.incomeCents / 100).toFixed(2) : "",
+    {placeholder:"0.00", inputMode:"decimal"});
+  form.appendChild(field("Income this month ($)", amountInput, true));
+  return finishForm(form);
+}
+function budgetCategoryForm(cat){
+  var form = formShell(cat ? "Edit " + cat.name : "Add category", function(showError){
+    if (!nameInput.value.trim()){ showError("Give the category a name."); return; }
+    var planned = plannedInput.value.trim() === "" ? 0
+      : dollarsToCents(plannedInput.value);
+    var spent = spentInput.value.trim() === "" ? 0
+      : dollarsToCents(spentInput.value);
+    if (planned == null || spent == null){
+      showError("Planned and spent must be dollars and cents."); return;
+    }
+    var data = {name: nameInput.value.trim(),
+      plannedCents: planned, spentCents: spent};
+    if (cat){
+      Object.keys(data).forEach(function(k){ cat[k] = data[k]; });
+    } else {
+      data.id = nextId(state.budget.categories);
+      state.budget.categories.push(data);
+    }
+    done();
+  });
+  var nameInput = textInput(cat ? cat.name : "", {placeholder:"e.g. Food", maxLength:80});
+  form.appendChild(field("Name", nameInput, true));
+  var plannedInput = textInput(
+    cat && cat.plannedCents ? (cat.plannedCents / 100).toFixed(2) : "",
+    {placeholder:"0.00", inputMode:"decimal"});
+  var spentInput = textInput(
+    cat && cat.spentCents ? (cat.spentCents / 100).toFixed(2) : "",
+    {placeholder:"0.00", inputMode:"decimal"});
+  var grid = h("div", "grid2");
+  add(grid, field("Planned ($)", plannedInput), field("Spent ($)", spentInput));
+  form.appendChild(grid);
+  return finishForm(form,
+    cat ? "Delete this category" : null,
+    cat ? function(){
+      state.budget.categories = state.budget.categories.filter(function(c){
+        return c.id !== cat.id;
+      });
+    } : null);
 }
 
 function renderOverview(main, ov){
@@ -1043,7 +1128,6 @@ function renderOverview(main, ov){
   buffer.appendChild(btn("textbtn", "Update", function(){ openSheet(settingsForm()); }));
   main.appendChild(buffer);
 
-  main.appendChild(backupSection());
 }
 
 function pageHeader(key, label, ov){
@@ -1505,6 +1589,8 @@ function render(){
   var ov = computeOverview();
   if (page === "overview"){
     renderOverview(main, ov);
+  } else if (page === "budget"){
+    renderBudget(main);
   } else {
     var label = PAGES.filter(function(p){ return p.key === page; })[0].label;
     main.appendChild(pageHeader(page, label, ov));
@@ -1525,7 +1611,7 @@ function render(){
   }
   main.appendChild(h("p", "snapshot",
     storageOk
-      ? "Saved on this phone · back up to Google Drive to keep a copy."
+      ? "Saved on this phone."
       : "Saving is unavailable in this browser. Entries will not be kept."));
   renderTabs();
 }

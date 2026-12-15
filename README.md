@@ -2,7 +2,9 @@
 
 A simple one-page money overview with Personal, Family, and Business sections:
 bills and due dates, money in, tax set-aside, buffer goal, deductions,
-account statements, truck load/funds, and a maintenance log.
+account statements, truck load/funds, a maintenance log, and a
+zero-based Budget tab (planned income minus planned categories =
+left to budget, with planned vs. spent per category).
 
 This repository is the **public app shell**. It ships completely blank:
 no names, no bills, no balances, no accounts. Everything you enter is
@@ -37,8 +39,8 @@ First steps inside the app:
 1. Add your bills in Personal, Family, and Business.
 2. Tap **+ Money in** when income lands.
 3. Set your buffer goal and tax percentage on the Overview page.
-4. Tap **Back up to Google Drive** after setup, and again after big
-   changes.
+4. In Settings (gear, top right), tap **Back up to Google Drive**
+   after setup, and again after big changes.
 
 ## Host your own copy (GitHub Pages)
 
