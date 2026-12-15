@@ -21,7 +21,7 @@
     --bg:#000000; --surface:#1c1c1e; --surface2:#2c2c2e; --text:#ffffff; --dim:#98989f;
     --border:rgba(84,84,88,.65); --separator:rgba(84,84,88,.65); --label2:rgba(235,235,245,.6); --label3:rgba(235,235,245,.3); --accent:#4caf7d; --on-accent:#000000;
     --warn:#c99a5b; --danger:#cf7168; --radius:10px;
-    --nav-bg:rgba(28,28,30,.72); --fill:rgba(118,118,128,.24);
+    --nav-bg:rgba(28,28,30,.92); --fill:rgba(118,118,128,.24);
   }
   *{box-sizing:border-box}
   html{-webkit-text-size-adjust:100%}
@@ -37,12 +37,14 @@
   .num{font-variant-numeric:tabular-nums}
   :focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:6px}
 
-  main{max-width:672px;margin:0 auto;padding:0 16px calc(112px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  html,body{width:100%;min-height:100%}
+  body{min-height:100dvh}
+  main{width:100%;max-width:none;margin:0;min-height:calc(100dvh - 52px);padding:0 clamp(16px,4vw,48px) calc(112px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
   .topbar{position:sticky;top:0;z-index:44;background:var(--nav-bg);
     -webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);
     border-bottom:.5px solid transparent;padding-top:env(safe-area-inset-top,0px);transition:border-color .2s ease}
   .topbar.scrolled{border-bottom-color:var(--separator)}
-  .topbar .inner{max-width:672px;margin:0 auto;padding:8px 16px;display:flex;align-items:center;gap:8px;min-height:52px}
+  .topbar .inner{width:100%;max-width:none;margin:0;padding:8px clamp(16px,4vw,48px);display:flex;align-items:center;gap:8px;min-height:52px}
   .topbar .mark{width:28px;height:28px;border-radius:7px;background:var(--surface2);display:flex;align-items:center;justify-content:center}
   .topbar .word{font-size:17px;font-weight:600;letter-spacing:-.02em}
   .gear{margin-left:auto;width:36px;height:36px;min-width:44px;min-height:44px;border-radius:50%;
@@ -53,7 +55,7 @@
 
   .hero{padding:20px 4px 4px}
   .hero .label{font-size:13px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--dim)}
-  .hero .big{margin-top:2px;font-size:44px;line-height:1.1;font-weight:700;letter-spacing:-.02em;color:var(--text)}
+  .hero .big{margin-top:2px;font-size:clamp(32px,11vw,44px);line-height:1.1;font-weight:700;letter-spacing:-.02em;color:var(--text)}
   .hero .big.negative{color:var(--danger)}
   .hero .sub{margin-top:4px;font-size:15px;color:var(--dim)}
   .hero .warnline{margin-top:4px;font-size:14px;font-weight:500;color:var(--warn)}
@@ -104,7 +106,7 @@
   .empty{margin-top:12px;color:var(--dim)}
   .empty-card{margin-top:12px;background:var(--surface);border-radius:12px;padding:20px;color:var(--dim)}
 
-  .paidbox{flex-shrink:0;width:44px;height:44px;border-radius:50%;border:0;box-shadow:inset 0 0 0 1.5px #48484a;
+  .paidbox{flex-shrink:0;width:44px;height:44px;border-radius:50%;border:0;box-shadow:inset 0 0 0 1.5px #6e6e73;
     display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:700;color:transparent}
   .paidbox[aria-checked="true"]{box-shadow:none;background:var(--accent);color:#000}
 
@@ -112,7 +114,7 @@
     background:rgba(76,175,125,.16);padding:12px;font-weight:600;color:var(--accent)}
   .dashed:active{background:rgba(76,175,125,.28)}
   .dashed:disabled{opacity:.4;cursor:default}
-  .btnrow{margin-top:12px;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .btnrow{margin-top:12px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
   .btnrow .dashed{margin-top:0}
 
   .buffer{margin-top:32px;background:var(--surface);border-radius:12px;padding:20px}
@@ -156,12 +158,12 @@
   .truckcard .week{margin-top:8px;font-weight:500}
   .truckcard h3,.plainh3{font-size:18px;font-weight:600}
   .plainh3{margin-top:24px}
-  .funds{margin-top:12px;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .funds{margin-top:12px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
   .fund{background:var(--surface);border-radius:12px;padding:16px;min-width:0}
   .fund .flabel{font-size:14px;font-weight:500;color:var(--dim)}
   .fund .fval{margin-top:4px;font-size:20px;font-weight:700;letter-spacing:-.01em;white-space:nowrap}
   .fund .fsub{font-size:14px;color:var(--dim)}
-  .loadgrid{margin-top:12px;display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .loadgrid{margin-top:12px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
   .loadgrid .full{grid-column:1/-1}
   .loadgrid .llabel{font-size:14px;color:var(--dim)}
   .loadgrid .lval{font-size:20px;font-weight:600;overflow-wrap:break-word}
@@ -191,12 +193,13 @@
   nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:40;border-top:.5px solid var(--separator);
     background:var(--nav-bg);-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);
     padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
-  nav.tabs .inner{max-width:672px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr);padding:0 4px}
+  nav.tabs .inner{width:100%;max-width:none;margin:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:0 4px}
   nav.tabs button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;
     gap:1px;min-height:49px;padding:5px 4px 1px;color:var(--dim)}
-  nav.tabs button .bar-top{display:none}
+  nav.tabs button .bar-top{display:none;width:24px;height:3px;border-radius:999px;background:var(--accent)}
   nav.tabs button[aria-current="page"]{color:var(--accent)}
   nav.tabs button[aria-current="page"] .bar-top{display:block}
+  nav.tabs button[aria-current="page"] .tlabel{font-weight:700}
   nav.tabs .tlabel{font-size:10px;line-height:1.2;font-weight:500}
   nav.tabs .ic{display:flex}
 
@@ -216,16 +219,16 @@
   .field{margin-top:16px}
   .field.first{margin-top:20px}
   .flabel{display:block;font-size:13px;padding-left:4px;font-weight:500;color:var(--dim)}
-  .finput{margin-top:4px;width:100%;border-radius:12px;border:0;
+  .finput{margin-top:4px;width:100%;border-radius:12px;border:1px solid #6e6e73;
     background:var(--surface2);padding:11px 12px;font-size:17px;color:var(--text);font-family:inherit;min-height:52px}
-  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  .grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+  .grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
   .chips{margin-top:8px;display:flex;flex-wrap:wrap;gap:8px}
   .chip{border-radius:999px;padding:8px 14px;font-size:15px;font-weight:500;background:var(--fill);color:var(--text);min-height:44px}
   .chip[aria-pressed="true"]{background:var(--accent);color:#000}
   .seg{margin-top:4px;display:grid;gap:2px;background:var(--fill);padding:2px;border-radius:9px}
-  .seg.c2{grid-template-columns:1fr 1fr}
-  .seg.c3{grid-template-columns:repeat(3,1fr)}
+  .seg.c2{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .seg.c3{grid-template-columns:repeat(3,minmax(0,1fr))}
   .seg button{border-radius:7px;padding:8px 4px;font-size:15px;font-weight:500;background:transparent;color:var(--text);min-height:44px}
   .seg button[aria-pressed="true"]{background:#636366;color:#fff;box-shadow:0 1px 4px rgba(0,0,0,.3)}
   .save{margin-top:24px;width:100%;border-radius:12px;background:var(--accent);color:var(--on-accent);
@@ -241,7 +244,7 @@
 
   .budgethero{margin-top:20px;background:var(--surface);border-radius:12px;padding:20px;text-align:center}
   .budgethero .label{font-size:13px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--dim)}
-  .budgethero .big{margin-top:2px;font-size:40px;line-height:1.1;font-weight:700;letter-spacing:-.02em}
+  .budgethero .big{margin-top:2px;font-size:clamp(30px,10vw,40px);line-height:1.1;font-weight:700;letter-spacing:-.02em}
   .budgethero .big.negative{color:var(--danger)}
   .budgethero .sub{margin-top:4px;font-size:15px;color:var(--dim)}
   .budgetcat{display:block;width:100%;text-align:left;padding:11px 0;min-height:52px}
@@ -254,7 +257,7 @@
   .bar.over>div{background:var(--danger)}
   .settingspanel{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.5);display:flex;align-items:flex-end;justify-content:center}
   .settingspanel[hidden]{display:none}
-  .settingsbox{background:#1c1c1e;color:var(--text);width:100%;max-width:520px;border-radius:12px 12px 0 0;
+  .settingsbox{background:#1c1c1e;color:var(--text);width:100%;max-width:520px;max-height:92dvh;overflow-y:auto;border-radius:12px 12px 0 0;
     padding:8px 16px calc(20px + env(safe-area-inset-bottom,0px))}
   .grabber{width:36px;height:5px;border-radius:999px;background:#48484a;margin:4px auto 12px}
   .settingshead{display:flex;align-items:center;justify-content:space-between;min-height:44px}
@@ -265,7 +268,7 @@
     min-height:52px;padding:11px 16px;font-size:17px;text-align:left;border-bottom:.5px solid var(--border)}
   .settingsgroup>button:last-child{border-bottom:0}
   .settingsgroup>button:active{background:#3a3a3c}
-  .settingsgroup .chev{color:#636366}
+  .settingsgroup .chev{color:var(--dim)}
   .settingsbox .primary{color:var(--accent);font-weight:600}
   .settingsbox .secondary{color:var(--text)}
   .settingsbox .closebtn{background:none;color:var(--accent);font-size:17px;font-weight:600;min-height:44px;padding:0 4px}
@@ -275,39 +278,38 @@
   .settingsbox .confirmrow button{flex:1;min-height:50px;border-radius:12px;padding:12px;font-weight:600}
   .settingsbox .confirmrow .primary{background:var(--accent);color:#000}
   .settingsbox .confirmrow .secondary{background:var(--surface2);color:var(--text)}
-  .coverage{margin-top:16px;background:var(--surface);border-radius:12px;padding:16px 20px}
-  .coverage .ctitle{font-size:13px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--dim)}
-  .coverage .cval{margin-top:2px;font-size:28px;font-weight:700;letter-spacing:-.02em}
-  .coverage .cval.short{color:var(--danger)}
-  .coverage .csub{margin-top:2px;font-size:15px;color:var(--dim)}
-  .coverage .csub.short{color:var(--danger);font-weight:600}
-  .alloc{display:flex;height:8px;border-radius:999px;overflow:hidden;background:var(--surface2);margin:4px 16px 14px}
-  .alloc>div{height:100%}
-  .alloc-legend{display:flex;flex-wrap:wrap;gap:4px 14px;padding:0 16px 14px;font-size:13px;color:var(--dim)}
-  .alloc-legend .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px}
-  .checklist{margin-top:20px;background:var(--surface);border-radius:12px;overflow:hidden}
-  .checkrow{display:flex;width:100%;align-items:center;gap:12px;padding:13px 16px;min-height:56px;text-align:left;border-bottom:.5px solid var(--separator)}
-  .checkrow:last-child{border-bottom:0}
-  .checkrow .step{flex-shrink:0;width:28px;height:28px;border-radius:50%;background:var(--fill);display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:600;color:var(--dim)}
-  .checkrow.done .step{background:var(--accent);color:#000}
-  .checkrow .grow{flex:1;min-width:0}
-  .checkrow .name{display:block;font-weight:600}
-  .checkrow.done .name{color:var(--dim);text-decoration:line-through}
-  .checkrow .sub{display:block;font-size:14px;color:var(--dim)}
+  .stability{margin-top:16px;background:var(--surface);border-radius:12px;padding:16px 20px}
+  .stability .ctitle{font-size:13px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--dim)}
+  .stability .cval{margin-top:2px;font-size:28px;font-weight:700;letter-spacing:-.02em}
+  .stability .cval.short{color:var(--danger)}
+  .stability .csub{margin-top:2px;font-size:15px;color:var(--dim)}
+  .stability .csub.short{color:var(--danger);font-weight:600}
   .notice{margin-top:16px;background:rgba(76,175,125,.16);border-radius:12px;padding:14px 16px;font-size:15px;display:flex;gap:12px;align-items:flex-start}
   .notice .grow{flex:1}
   .notice button{color:var(--dim);min-width:44px;min-height:44px;font-size:18px}
   .sectag{font-size:12px;font-weight:600;color:var(--dim);text-transform:uppercase;letter-spacing:.05em}
   @media (max-width:380px){
-    .funds{grid-template-columns:1fr 1fr 1fr;gap:6px}
+    .funds{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 1fr;gap:6px}
     .fund{padding:12px 10px}
     .fund .fval{font-size:17px}
     .grid3{grid-template-columns:1fr}
+    .grid2{grid-template-columns:1fr}
+    .btnrow{grid-template-columns:1fr}
+    .loadgrid{grid-template-columns:1fr}
     .hero .big{font-size:38px}
     .phead .total .v{font-size:20px}
   }
+  .sheet .close-row{position:sticky;top:0;background:#1c1c1e;z-index:2}
+  ::placeholder{color:#aeaeb2;opacity:1}
+  .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
   @media (prefers-reduced-motion:reduce){
-    .bar>div{transition:none}
+    *{transition:none!important}
+  }
+  @media (min-width:900px){
+    .hero .big{font-size:56px}
+    .largetitle{font-size:40px}
+    section.block{margin-top:40px}
+    .list,.card,.buffer,.dedcard,.truckcard{border-radius:16px}
   }
   @media print{
     nav.tabs,.overlay,.cta,.dashed,.textbtn,.topbar,.settingspanel{display:none!important}
@@ -319,11 +321,12 @@
 <body>
 <header class="topbar"><div class="inner"><span class="mark"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12" rx="2.5" fill="none" stroke="#4caf7d" stroke-width="1.8"/><circle cx="12" cy="12" r="3.2" fill="#4caf7d"/><circle cx="5.8" cy="9.2" r=".9" fill="#98989f"/><circle cx="18.2" cy="14.8" r=".9" fill="#98989f"/></svg></span><span class="word">Money Overview</span><button type="button" class="gear" id="settings-gear" aria-label="Open settings"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/></svg></button></div></header>
 <main id="main"></main>
+<p class="sr-only" id="live" aria-live="polite"></p>
 <nav class="tabs" aria-label="Money pages"><div class="inner" id="tabbar"></div></nav>
-<div class="settingspanel" id="settings-panel" hidden role="dialog" aria-modal="true" aria-label="Settings">
+<div class="settingspanel" id="settings-panel" hidden role="dialog" aria-modal="true" aria-labelledby="settings-title">
   <div class="settingsbox">
     <div class="grabber" aria-hidden="true"></div>
-    <div class="settingshead"><h2>Settings</h2><button type="button" class="closebtn" id="settings-close">Done</button></div>
+    <div class="settingshead"><h2 id="settings-title">Settings</h2><button type="button" class="closebtn" id="settings-close">Done</button></div>
     <p class="explain">Backup and restore, in one place.</p>
     <div class="settingsgroup">
       <button type="button" class="secondary" id="settings-tax"><span>Tax set-aside &amp; buffer</span><span class="chev" aria-hidden="true">›</span></button>
@@ -558,7 +561,7 @@ var SECTIONS = [
   {key:"business", label:"Business"}
 ];
 var PAGES = [
-  {key:"overview", label:"Overview"},
+  {key:"overview", label:"Dashboard"},
   {key:"personal", label:"Personal"},
   {key:"family", label:"Family"},
   {key:"business", label:"Business"},
@@ -568,7 +571,7 @@ var PAGE_SUB = {
   budget:"Give every dollar a job",
   personal:"Your bills & accounts",
   family:"Bills you carry for family",
-  business:"Business bills, truck & income"
+  business:"Past settlements & business bills"
 };
 var DEDUCTION_CATEGORIES = ["Truck lease","Fuel","Tolls & scales","Truck washes","APU",
   "Occupational insurance","Performance bond","Tire fund","Navigation","Accounting / LLC",
@@ -773,47 +776,8 @@ function median(nums){
 function settlementStats(){
   var s = state.income.filter(function(i){return i.kind==="settlement";})
     .slice().sort(function(a,b){return a.date<b.date?1:a.date>b.date?-1:b.id-a.id;});
-  var last4 = s.slice(0,4), prior4 = s.slice(4,8);
-  var med = median(last4.map(function(i){return i.amountCents;}));
-  var priorMed = prior4.length ? median(prior4.map(function(i){return i.amountCents;})) : null;
-  var last = s[0] || null;
-  var daysSince = last ? Math.floor((new Date(todayKey()+"T00:00:00") - new Date(last.date+"T00:00:00"))/86400000) : null;
-  var worst = s.slice(0,8).reduce(function(m,i){return m==null||i.amountCents<m?i.amountCents:m;},null);
-  return {list:s, medianCents:med, priorMedianCents:priorMed,
-    trendPct:(priorMed&&priorMed>0)?Math.round((med-priorMed)/priorMed*100):null,
-    last:last, daysSince:daysSince, worstCents:worst};
-}
-function nextPayday(now){
-  now = now || new Date();
-  var stats = settlementStats();
-  if (!stats.list.length) return null;
-  var counts = {};
-  stats.list.slice(0,12).forEach(function(i){
-    var d = new Date(i.date+"T00:00:00").getDay();
-    counts[d] = (counts[d]||0)+1;
-  });
-  var weekday = Number(Object.keys(counts).sort(function(a,b){return counts[b]-counts[a];})[0]);
-  var today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  var delta = (weekday - today.getDay() + 7) % 7;
-  var candidate = new Date(today.getFullYear(), today.getMonth(), today.getDate()+delta);
-  var loggedToday = stats.last && stats.last.date === todayKey(today);
-  if (delta === 0 && loggedToday) candidate.setDate(candidate.getDate()+7);
-  return candidate;
-}
-function coverage(now){
-  now = now || new Date();
-  var payday = nextPayday(now);
-  var horizon = payday || new Date(now.getFullYear(), now.getMonth(), now.getDate()+7);
-  var items = nextDue(now, 100).filter(function(it){
-    return !it.paid && it.dueDate <= horizon;
-  });
-  var dueCents = items.reduce(function(s2,it){return s2+(it.bill.amountCents||0);},0);
-  var blanks = items.filter(function(it){return it.bill.amountCents==null;}).length;
-  var bank = computeStatements(state.statements.filter(function(s2){return s2.kind==="bank";}));
-  var hasBank = bank.bankWithBalance > 0;
-  return {payday:payday, horizon:horizon, items:items, dueCents:dueCents, blanks:blanks,
-    bankCents:hasBank?bank.bankTotalCents:null,
-    safeCents:hasBank?bank.bankTotalCents-dueCents:null};
+  return {list:s, medianCents:median(s.slice(0,4).map(function(i){return i.amountCents;})),
+    last:s[0] || null};
 }
 function nextDue(now, limit){
   now = now || new Date(); limit = limit || 5;
@@ -926,11 +890,18 @@ window.addEventListener("scroll", function(){
 /* ---------- Rendering ---------- */
 var page = "overview";
 var noticeText = null;
+function announce(msg){ var el=document.getElementById("live"); if(el) el.textContent=msg; }
 var showAllIncome = false;
 var showAllDeductions = false;
 
-function paidCheckbox(name, paid, onToggle){
-  var b = btn("paidbox", "✓", onToggle, "Mark " + name + (paid ? " unpaid" : " paid"));
+function paidCheckbox(name, paid, onToggle, billId){
+  var b = btn("paidbox", "✓", function(){
+    onToggle();
+    announce(name + (paid ? " marked unpaid" : " marked paid"));
+    var again = document.querySelector('.paidbox[data-bill="' + billId + '"]');
+    if (again) again.focus();
+  }, name + " paid");
+  if (billId != null) b.setAttribute("data-bill", billId);
   b.setAttribute("role", "checkbox");
   b.setAttribute("aria-checked", paid ? "true" : "false");
   return b;
@@ -949,8 +920,8 @@ function summaryRow(iconName, label, value, sub, strong, last, onClick){
   var cls = "srow" + (strong ? " strong" : "") + (last ? " last" : "");
   var row;
   if (onClick){
-    row = btn(cls, null, onClick, "Open " + label);
-    inner.push(h("span", "chev", "›"));
+    row = btn(cls, null, onClick, label + " " + value + (sub ? ", " + sub : ""));
+    var ch = h("span", "chev", "›"); ch.setAttribute("aria-hidden","true"); inner.push(ch);
   } else {
     row = h("div", cls);
   }
@@ -1025,6 +996,7 @@ function openSettings(){
   var panel = document.getElementById("settings-panel");
   if (panel && panel.hidden) lastFocus = document.getElementById("settings-gear");
   if (panel) panel.hidden = false;
+  document.body.style.overflow = "hidden";
   var doneBtn = document.getElementById("settings-close");
   if (doneBtn) doneBtn.focus();
   refreshSettingsConfirm();
@@ -1039,6 +1011,7 @@ function closeSettings(){
   var panel = document.getElementById("settings-panel");
   if (panel && !panel.hidden){
     panel.hidden = true;
+    document.body.style.overflow = "";
     if (lastFocus && document.contains(lastFocus)) lastFocus.focus();
   }
 }
@@ -1211,7 +1184,7 @@ function renderBudget(main){
   summary.setAttribute("aria-label", "Budget summary");
   summary.appendChild(summaryRow("wallet", "Planned income",
     fmtWhole(b.incomeCents),
-    b.autoIncome ? "Auto from settlements · tap to override" : "Manual · tap to edit",
+    b.autoIncome ? "Auto from past settlements · tap to override" : "Manual · tap to edit",
     true, false, function(){ openSheet(budgetIncomeForm()); }));
   summary.appendChild(summaryRow("receipt", "Planned",
     b.plannedCents === 0 ? "$0" : "−" + fmtWhole(b.plannedCents),
@@ -1222,14 +1195,9 @@ function renderBudget(main){
       ? Math.round(b.spentCents / b.plannedCents * 100) + "% of planned" : null,
     false, true, null));
   main.appendChild(summary);
-  var rec = h("p", "empty",
-    "Bills, tax, and paid amounts update automatically from your other tabs. " +
-    "Add categories below only for spending that isn't a bill. " +
-    "Category spent resets each month; planned carries over.");
-  main.appendChild(rec);
   if (!b.autoIncome && b.realIncomeCents > 0){
     main.appendChild(btn("dashed",
-      "Resume auto income (" + fmtWhole(b.realIncomeCents) + "/mo from settlements)",
+      "Resume auto income (" + fmtWhole(b.realIncomeCents) + "/mo from past settlements)",
       function(){ state.budget.autoIncome = true; saveState(); render(); }));
   }
   if (b.autoRows.length){
@@ -1264,12 +1232,13 @@ function renderBudget(main){
       var li = h("li");
       var rowBtn = btn("budgetcat", null, function(){
         openSheet(budgetCategoryForm(cat));
-      }, "Edit budget category " + cat.name);
+      }, "Edit " + cat.name + ", planned " + fmtWhole(cat.plannedCents) +
+         ", spent " + fmtWhole(cat.spentCents));
       var row = h("span", "row");
       var grow = h("span", "grow");
       var remaining = cat.plannedCents - cat.spentCents;
       var over = remaining < 0;
-      add(grow, h("span", "name", cat.name));
+      add(grow, h("span", "name wrap", cat.name));
       add(grow, h("span", "sub" + (over ? " over" : ""),
         fmtWhole(cat.spentCents) + " spent · " +
         (over ? fmtWhole(-remaining) + " over" : fmtWhole(remaining) + " left")));
@@ -1280,12 +1249,10 @@ function renderBudget(main){
         ? Math.min(100, Math.round(cat.spentCents / cat.plannedCents * 100))
         : (cat.spentCents > 0 ? 100 : 0);
       var bar = h("div", "bar thin" + (over ? " over" : ""));
-      bar.setAttribute("role", "progressbar");
       bar.setAttribute("aria-valuenow", pct);
       bar.setAttribute("aria-valuemin", "0");
       bar.setAttribute("aria-valuemax", "100");
-      bar.setAttribute("aria-label", cat.name + " " + pct + "% spent");
-      bar.setAttribute("aria-valuetext", pct + "% spent");
+      bar.setAttribute("aria-hidden", "true");
       var fill = h("div"); fill.style.width = pct + "%";
       bar.appendChild(fill);
       rowBtn.appendChild(bar);
@@ -1360,71 +1327,37 @@ function budgetCategoryForm(cat){
     } : null);
 }
 
-function coverageCard(ov){
-  var cov = coverage();
-  var card = h("section", "coverage");
-  card.setAttribute("aria-label", "Coverage until next settlement");
-  var dayName = cov.payday
-    ? cov.payday.toLocaleDateString("en-US", {weekday:"long"}) : null;
-  var when = cov.payday
-    ? (todayKey(cov.payday) === todayKey() ? "today" : dayName) : "the next 7 days";
-  add(card, h("p", "ctitle", cov.payday
-    ? "Due by " + when + " settlement" : "Due in the next 7 days"));
-  if (!cov.items.length){
-    add(card, h("p", "cval num", "$0"),
-      h("p", "csub", "No unpaid bills due" + (cov.payday ? " before it lands." : " this week.")));
-    return card;
-  }
-  add(card, h("p", "cval num", fmtWhole(cov.dueCents)));
-  var names = cov.items.slice(0,3).map(function(it){ return it.bill.name; }).join(", ");
-  var sub = cov.items.length + (cov.items.length === 1 ? " bill" : " bills") + " · " + names +
-    (cov.items.length > 3 ? " +" + (cov.items.length - 3) + " more" : "") +
-    (cov.blanks ? " · " + cov.blanks + " amount unknown" : "");
-  add(card, h("p", "csub", sub));
-  if (cov.bankCents != null){
-    var short = cov.safeCents < 0;
-    add(card, h("p", "csub" + (short ? " short" : ""),
-      short ? "Bank " + fmtWhole(cov.bankCents) + " — short " + fmtWhole(-cov.safeCents) + " before it lands."
-            : "Bank " + fmtWhole(cov.bankCents) + " covers it, " + fmtWhole(cov.safeCents) + " to spare."));
+function stabilityCard(ov, blankTotal){
+  var card = h("section", "stability");
+  card.setAttribute("aria-label", "Stability");
+  var verdict, sub;
+  if (ov.leftCents < 0){
+    verdict = "Short"; sub = "Bills and tax are more than past settlements bring in.";
+  } else if (blankTotal > 0){
+    verdict = "Not clear yet";
+    sub = blankTotal + (blankTotal === 1 ? " bill amount is" : " bill amounts are") + " blank. Fill them in to see if you are stable.";
+  } else if (state.settings.bufferGoalCents > 0 &&
+             state.settings.bufferSavedCents < state.settings.bufferGoalCents){
+    verdict = "Tight"; sub = "Bills are covered. Buffer is not full yet.";
   } else {
-    add(card, h("p", "csub", "Add a bank balance (Personal) to see if you're covered."));
+    verdict = "Stable"; sub = "Bills and tax are covered by past settlements.";
   }
+  add(card, h("p", "ctitle", "Stability"),
+    h("p", "cval" + (ov.leftCents < 0 ? " short" : ""), verdict),
+    h("p", "csub", sub));
   return card;
 }
-function renderGettingStarted(main){
-  add(main, h("p", "sub", "Four steps and this page runs itself."));
-  main.lastChild.style.cssText = "color:var(--dim);padding:2px 4px 0;font-size:15px";
-  var steps = [
-    {name:"Add your bills", sub:"Personal, family, business — amount and due day",
-     done: state.bills.length > 0, go:function(){ goTo("family"); }},
-    {name:"Log your last settlement", sub:"Weekly pay sets your monthly picture",
-     done: state.income.length > 0, go:function(){ openSheet(incomeForm()); }},
-    {name:"Add a bank balance", sub:"So coverage warnings are real",
-     done: state.statements.length > 0, go:function(){ openSheet(statementForm(null)); }},
-    {name:"Set tax set-aside & buffer", sub:"Percent per settlement, first safety goal",
-     done: state.settings.taxPercent > 0 || state.settings.bufferGoalCents > 0,
-     go:function(){ openSheet(settingsForm()); }}
-  ];
-  var list = h("div", "checklist");
-  steps.forEach(function(step, i){
-    var row = btn("checkrow" + (step.done ? " done" : ""), null, step.go, step.name);
-    var grow = h("span", "grow");
-    add(grow, h("span", "name", step.name), h("span", "sub", step.sub));
-    add(row, h("span", "step", step.done ? "✓" : String(i+1)), grow,
-      h("span", "chev", "›"));
-    list.appendChild(row);
-  });
-  main.appendChild(list);
+function renderEmpty(main){
+  add(main, h("p", "empty", "Add your bills and log a past settlement. That is all this page needs."));
   main.appendChild(btn("dashed", "Restore from Google backup", openSettings));
-  var note = h("p", "snapshot", "Your numbers save on this phone only. Back up to Google Drive in Settings (gear, top right).");
-  main.appendChild(note);
+  main.appendChild(btn("dashed", "+ Money in", function(){ openSheet(incomeForm()); }));
 }
 function renderOverview(main, ov){
   var settings = state.settings;
   var blankTotal = ov.sectionBlankCounts.family + ov.sectionBlankCounts.personal
     + ov.sectionBlankCounts.business;
 
-  main.appendChild(h("h1", "largetitle", "Overview"));
+  main.appendChild(h("h1", "largetitle", "Dashboard"));
   if (noticeText){
     var notice = h("div", "notice");
     notice.setAttribute("role", "status");
@@ -1433,36 +1366,23 @@ function renderOverview(main, ov){
     main.appendChild(notice);
   }
   var isEmpty = !state.bills.length && !state.income.length && !state.statements.length;
-  if (isEmpty){ renderGettingStarted(main); return; }
+  if (isEmpty){ renderEmpty(main); return; }
   var hero = h("section", "hero");
-  add(hero, h("p", "label", "Left each month"));
+  add(hero, h("p", "label", "Left after bills & tax"));
   var big = h("p", "big num" + (ov.leftCents < 0 ? " negative" : ""), fmtWhole(ov.leftCents));
   add(hero, big, h("p", "sub", "after bills & " + settings.taxPercent + "% tax"));
-  var warnParts = [];
-  if (blankTotal > 0) warnParts.push("blank");
-  if (ov.upcomingExtraCents > 0 && ov.upcomingFrom){
-    warnParts.push("+" + fmtWhole(ov.upcomingExtraCents) + "/mo from " +
-      new Date(ov.upcomingFrom + "T00:00:00").toLocaleDateString("en-US",
-        {month:"short", day:"numeric",
-         year: ov.upcomingFrom.slice(0,4) === String(new Date().getFullYear()) ? undefined : "numeric"}));
-  }
-  if (blankTotal > 0) warnParts[0] = "Left is overstated — " + blankTotal +
-    (blankTotal === 1 ? " amount" : " amounts") + " unknown";
-  if (warnParts.length) add(hero, h("p", "warnline", warnParts.join(" · ")));
-  var stats = settlementStats();
-  if (stats.daysSince != null && stats.daysSince >= 9)
-    add(hero, h("p", "warnline", "No settlement logged in " + stats.daysSince + " days."));
+  if (blankTotal > 0) add(hero, h("p", "warnline",
+    blankTotal + (blankTotal === 1 ? " amount" : " amounts") + " unknown"));
   main.appendChild(hero);
-  main.appendChild(coverageCard(ov));
+  main.appendChild(stabilityCard(ov, blankTotal));
 
   var summary = h("section", "card summary");
   summary.setAttribute("aria-label", "Monthly summary");
   summary.appendChild(summaryRow("wallet", "Money in", fmtWhole(ov.moneyInCents) + "/mo",
     ov.settlementCount > 0
-      ? "~" + fmtWhole(ov.weeklyAvgCents) + "/wk median" +
-        (stats.trendPct != null ? " · " + (stats.trendPct >= 0 ? "▲" : "▼") + Math.abs(stats.trendPct) + "% vs prior" : "") +
-        (ov.otherThisMonthCents ? " + " + fmtWhole(ov.otherThisMonthCents) + " other" : "")
-      : "No settlements logged yet",
+      ? "From past settlements · median " + fmtWhole(ov.weeklyAvgCents) + "/wk" +
+        (ov.otherThisMonthCents ? " + " + fmtWhole(ov.otherThisMonthCents) + " other this month" : "")
+      : "No past settlements logged yet",
     true, false, function(){ goTo("business"); }));
   SECTIONS.forEach(function(s){
     summary.appendChild(summaryRow(s.key, s.label,
@@ -1473,37 +1393,9 @@ function renderOverview(main, ov){
   summary.appendChild(summaryRow("receipt", "Taxes (" + settings.taxPercent + "%)",
     ov.taxCents === 0 ? "$0" : "−" + fmtWhole(ov.taxCents),
     settings.taxPercent > 0 && ov.weeklyAvgCents > 0
-      ? "Set aside ~" + fmtWhole(Math.round(ov.weeklyAvgCents * settings.taxPercent / 100)) + " per settlement"
+      ? "Set aside " + fmtWhole(Math.round(ov.weeklyAvgCents * settings.taxPercent / 100)) + " per settlement"
       : "Tap to set your set-aside",
     false, true, function(){ openSheet(settingsForm()); }));
-  if (ov.moneyInCents > 0 && ov.billsTotalCents > 0){
-    var allocParts = [
-      {label:"Family", cents:ov.sectionTotals.family, color:"#8e8e93"},
-      {label:"Personal", cents:ov.sectionTotals.personal, color:"#636366"},
-      {label:"Business", cents:ov.sectionTotals.business, color:"#48484a"},
-      {label:"Tax", cents:ov.taxCents, color:"var(--warn)"},
-      {label:"Left", cents:Math.max(0, ov.leftCents), color:"var(--accent)"}
-    ].filter(function(x){ return x.cents > 0; });
-    var allocTotal = allocParts.reduce(function(a,x){return a+x.cents;},0);
-    var alloc = h("div", "alloc");
-    alloc.setAttribute("role", "img");
-    alloc.setAttribute("aria-label", allocParts.map(function(x){
-      return x.label + " " + Math.round(x.cents/allocTotal*100) + "%"; }).join(", "));
-    allocParts.forEach(function(x){
-      var seg = h("div"); seg.style.width = (x.cents/allocTotal*100) + "%";
-      seg.style.background = x.color; alloc.appendChild(seg);
-    });
-    summary.appendChild(alloc);
-    var legend = h("div", "alloc-legend");
-    allocParts.forEach(function(x){
-      var item = h("span");
-      var dot = h("span", "dot"); dot.style.background = x.color;
-      add(item, dot, document.createTextNode(
-        x.label + " " + Math.round(x.cents/allocTotal*100) + "%"));
-      legend.appendChild(item);
-    });
-    summary.appendChild(legend);
-  }
   main.appendChild(summary);
 
   main.appendChild(btn("cta", "+ Money in", function(){ openSheet(incomeForm()); }));
@@ -1527,7 +1419,7 @@ function renderOverview(main, ov){
       var li = h("li");
       li.appendChild(paidCheckbox(item.bill.name, item.paid, function(){
         togglePaid(item.bill.id, item.period);
-      }));
+      }, item.bill.id));
       var grow = h("div", "grow");
       add(grow, h("p", "name" + (item.paid ? " paid" : ""), item.bill.name));
       var label = (item.paid ? "Paid" : dueLabel(item.dueDate)) + " · " +
@@ -1562,12 +1454,6 @@ function renderOverview(main, ov){
   var fill = h("div"); fill.style.width = bufferPct + "%";
   bar.appendChild(fill);
   if (settings.bufferGoalCents > 0) buffer.appendChild(bar);
-  if (ov.billsTotalCents > 0 && settings.bufferSavedCents > 0){
-    var weeks = settings.bufferSavedCents / (ov.billsTotalCents * 12 / 52);
-    add(buffer, h("p", "sub", "Covers " + weeks.toFixed(1) +
-      (weeks === 1 ? " week" : " weeks") + " of bills."));
-    buffer.lastChild.style.cssText = "color:var(--dim);margin-top:8px;font-size:15px";
-  }
   buffer.appendChild(btn("textbtn",
     settings.bufferGoalCents > 0 ? "Update" : "Set a buffer goal",
     function(){ openSheet(settingsForm()); }));
@@ -1611,12 +1497,13 @@ function billsSection(key, label){
     var li = h("li");
     li.appendChild(paidCheckbox(bill.name, isPaid, function(){
       togglePaid(bill.id, period);
-    }));
+    }, bill.id));
     var rowBtn = btn("rowbtn", null, function(){
       openSheet(billForm(bill, key));
-    }, "Edit " + bill.name);
+    }, "Edit " + bill.name + (bill.amountCents != null ? ", " + fmt(bill.amountCents) : ", amount blank") +
+       (bill.dueDay ? ", due " + ordinal(bill.dueDay) : ""));
     var grow = h("span", "grow");
-    add(grow, h("span", "name" + (isPaid ? " paid" : ""), bill.name));
+    add(grow, h("span", "name wrap" + (isPaid ? " paid" : ""), bill.name));
     var sub = future && bill.startsOn
       ? "Starts " + fmtDate(bill.startsOn)
       : [bill.dueDay ? "Due " + ordinal(bill.dueDay) : null, bill.note]
@@ -1645,17 +1532,7 @@ function billsSection(key, label){
 function incomeSection(){
   var section = h("section", "block");
   section.setAttribute("aria-label", "Settlements and money in");
-  section.appendChild(sectionHeading("wallet", "Settlements"));
-  var stats = settlementStats();
-  if (stats.list.length >= 2){
-    var trend = h("p", "empty num",
-      "Median ~" + fmtWhole(stats.medianCents) + "/wk" +
-      (stats.trendPct != null ? " · " + (stats.trendPct >= 0 ? "▲" : "▼") +
-        Math.abs(stats.trendPct) + "% vs prior 4" : "") +
-      (stats.worstCents != null ? " · worst week " + fmtWhole(stats.worstCents) : ""));
-    trend.style.marginTop = "0";
-    section.appendChild(trend);
-  }
+  section.appendChild(sectionHeading("wallet", "Past settlements"));
   if (!state.income.length){
     section.appendChild(h("p", "empty", "Nothing logged yet."));
   } else {
@@ -1717,30 +1594,6 @@ function deductionsSection(){
   add(card, h("p", "sub", ded.count === 0
     ? "logged in " + ded.year
     : ded.count + " in " + ded.year + " · " + fmtWhole(ded.monthCents) + " this month"));
-  if (ded.yearCents > 0){
-    var taxline = h("p", "taxline", "≈ ");
-    add(taxline, h("strong", "num",
-      fmtWhole(Math.round(ded.yearCents * taxPercent / 100))));
-    taxline.appendChild(document.createTextNode(" of tax set-aside these deductions offset, at your " + taxPercent + "% rate."));
-    card.appendChild(taxline);
-  }
-  if (ded.byCategory.length){
-    var cats = h("ul", "catlist");
-    var max = ded.byCategory[0].cents || 1;
-    ded.byCategory.slice(0,5).forEach(function(c){
-      var li = h("li");
-      var row = h("div", "row");
-      add(row, h("span", "cname", c.category), h("span", "camt num", fmtExact(c.cents)));
-      li.appendChild(row);
-      var bar = h("div", "bar thin");
-      var fill = h("div");
-      fill.style.width = Math.max(3, Math.round(c.cents / max * 100)) + "%";
-      bar.appendChild(fill);
-      li.appendChild(bar);
-      cats.appendChild(li);
-    });
-    card.appendChild(cats);
-  }
   section.appendChild(card);
 
   if (state.deductions.length){
@@ -1809,18 +1662,6 @@ function exportDeductionsCsv(year){
   lines.push(["", "", csvEsc("Total " + year), (total / 100).toFixed(2), ""].join(","));
   downloadCsv("deductions-" + year + ".csv", lines);
 }
-function exportStatementsCsv(statements){
-  var rows = statements.slice().sort(function(a, b){
-    return a.periodEnd < b.periodEnd ? -1 : a.periodEnd > b.periodEnd ? 1 : a.id - b.id;
-  });
-  var lines = ["Account,Kind,Period start,Period end / as of,Balance,Note,Source,Link"];
-  rows.forEach(function(s){
-    lines.push([csvEsc(s.account), s.kind, s.periodStart || "", s.periodEnd,
-      s.balanceCents != null ? (s.balanceCents / 100).toFixed(2) : "",
-      csvEsc(s.note || ""), csvEsc(s.source || ""), csvEsc(s.linkUrl || "")].join(","));
-  });
-  downloadCsv("bank-statements.csv", lines);
-}
 
 function statementPeriodLabel(s){
   return s.periodStart
@@ -1830,10 +1671,7 @@ function statementPeriodLabel(s){
 function statementSub(s){
   var note = s.note && !/^balance as of/i.test(s.note) ? s.note : null;
   var source = s.source && s.source !== "Manual" ? s.source : null;
-  var ageDays = Math.floor((new Date(todayKey()+"T00:00:00") -
-    new Date(s.periodEnd+"T00:00:00"))/86400000);
-  var stale = ageDays > 35 ? ageDays + " days old — tap to update" : null;
-  return [statementPeriodLabel(s), stale, source, note].filter(Boolean).join(" · ");
+  return [statementPeriodLabel(s), source, note].filter(Boolean).join(" · ");
 }
 
 function statementsSection(title, filter){
@@ -1872,195 +1710,14 @@ function statementsSection(title, filter){
     });
     section.appendChild(list);
 
-    var details = h("details", "history");
-    details.appendChild(h("summary", null,
-      "History · " + statements.length + " entr" + (statements.length === 1 ? "y" : "ies")));
-    var hist = h("ul", "list");
-    statements.slice().sort(function(a,b){return a.periodEnd<b.periodEnd?1:a.periodEnd>b.periodEnd?-1:b.id-a.id;}).slice(0, 20).forEach(function(s){
-      var li = h("li");
-      var rowBtn = btn("rowbtn", null, function(){
-        openSheet(statementForm(s));
-      }, "Edit statement for " + s.account + " " + statementPeriodLabel(s));
-      var grow = h("span", "grow");
-      add(grow, h("span", "name wrap", s.account),
-        h("span", "sub", statementSub(s)));
-      rowBtn.appendChild(grow);
-      rowBtn.appendChild(h("span", "amt num",
-        s.balanceCents != null ? fmtExact(s.balanceCents) : "Pending"));
-      li.appendChild(rowBtn);
-      if (s.linkUrl && /^https?:\/\//.test(s.linkUrl)){
-        var a = h("a", "openlink", "Open ↗");
-        a.href = s.linkUrl; a.target = "_blank"; a.rel = "noopener noreferrer";
-        a.setAttribute("aria-label", "Open statement link for " + s.account);
-        li.appendChild(a);
-      }
-      hist.appendChild(li);
-    });
-    details.appendChild(hist);
-    section.appendChild(details);
   }
 
-  var row = h("div", "btnrow");
-  row.appendChild(btn("dashed", "+ Statement", function(){
+  section.appendChild(btn("dashed", "+ Statement", function(){
     openSheet(statementForm(null));
   }));
-  var exp = btn("dashed", "Export CSV", function(){
-    exportStatementsCsv(statements);
-  });
-  exp.disabled = statements.length === 0;
-  row.appendChild(exp);
-  section.appendChild(row);
   return section;
 }
 
-function truckSection(ov){
-  var truck = state.truck;
-  var section = h("section", "block");
-  section.setAttribute("aria-label", "Truck");
-  section.appendChild(sectionHeading("truck", "Truck",
-    ov.weeklyAvgCents > 0
-      ? h("p", "right num", "~" + fmtWhole(ov.weeklyAvgCents) + "/wk avg") : null));
-
-  if (!truck.leaseStartedOn || !(truck.leasePhase1Weeks + truck.leasePhase2Weeks)){
-    var emptyCard = h("div", "truckcard");
-    add(emptyCard, h("p", "notset", "No lease set up yet. Funds, load, and maintenance still track below."));
-    section.appendChild(emptyCard);
-  } else {
-  var start = new Date(truck.leaseStartedOn + "T00:00:00").getTime();
-  var days = Math.floor((Date.now() - start) / 86400000);
-  var totalWeeks = truck.leasePhase1Weeks + truck.leasePhase2Weeks;
-  var week = Math.min(totalWeeks, Math.max(1, Math.floor(days / 7) + 1));
-  var pct = Math.round(week / totalWeeks * 100);
-  var payment = week <= truck.leasePhase1Weeks
-    ? truck.leasePhase1Cents : truck.leasePhase2Cents;
-
-  var card = h("div", "truckcard");
-  var titlerow = h("div", "titlerow");
-  add(titlerow, h("p", "title num", truck.truckNumber ? "Truck " + truck.truckNumber : "Truck"));
-  if (truck.ownerCode) add(titlerow, h("p", "code", truck.ownerCode));
-  card.appendChild(titlerow);
-  add(card, h("p", "lease",
-    fmt(truck.leasePhase1Cents) + "/wk × " + truck.leasePhase1Weeks + " wks, then " +
-    fmt(truck.leasePhase2Cents) + "/wk × " + truck.leasePhase2Weeks +
-    (truck.leaseEndsOn ? " · ends " + fmtDate(truck.leaseEndsOn) : "")));
-  var bar = h("div", "bar");
-  bar.setAttribute("role", "progressbar");
-  bar.setAttribute("aria-valuenow", pct);
-  bar.setAttribute("aria-valuemin", "0");
-  bar.setAttribute("aria-valuemax", "100");
-  bar.setAttribute("aria-label", "Lease " + pct + "% through");
-  bar.setAttribute("aria-valuetext", pct + "% through");
-  var fill = h("div"); fill.style.width = pct + "%";
-  bar.appendChild(fill);
-  card.appendChild(bar);
-  var remaining = 0;
-  for (var w2 = week; w2 <= totalWeeks; w2++)
-    remaining += w2 <= truck.leasePhase1Weeks ? truck.leasePhase1Cents : truck.leasePhase2Cents;
-  add(card, h("p", "week num",
-    "Week " + week + " of " + totalWeeks + " · paying " + fmt(payment) + "/wk now · " +
-    fmtWhole(remaining) + " left on lease"));
-  section.appendChild(card);
-  }
-
-  var funds = h("div", "funds");
-  function fund(label, value, sub){
-    var f = h("div", "fund");
-    add(f, h("p", "flabel", label), h("p", "fval num", value));
-    if (sub) add(f, h("p", "fsub", sub));
-    return f;
-  }
-  funds.appendChild(fund("E-Fund", fmtWhole(truck.eFundCents)));
-  funds.appendChild(fund("Bond", fmtWhole(truck.performanceBondPaidCents),
-    fmt(truck.performanceBondWeeklyCents) + "/wk"));
-  funds.appendChild(fund("Tires",
-    fmtWhole(truck.tireFundYtdCents + truck.tireFundPriorCents)));
-  section.appendChild(funds);
-
-  var loadCard = h("div", "truckcard");
-  if (truck.currentLoad || truck.milesLeft != null || truck.hoursLeft || truck.nextStop){
-  add(loadCard, h("h3", null, "Current load"));
-    var grid = h("div", "loadgrid");
-    function cell(label, value, cls, full){
-      var c = h("div", full ? "full" : null);
-      add(c, h("p", "llabel", label), h("p", "lval" + (cls ? " " + cls : ""), value));
-      return c;
-    }
-    grid.appendChild(cell("Load", truck.currentLoad || "—", null, true));
-    grid.appendChild(cell("Miles left",
-      truck.milesLeft != null ? truck.milesLeft.toLocaleString("en-US") : "—", "big num"));
-    grid.appendChild(cell("Hours left", truck.hoursLeft || "—", "big"));
-    grid.appendChild(cell("Next stop", truck.nextStop || "—", null, true));
-    loadCard.appendChild(grid);
-  }
-  loadCard.appendChild(btn("dashed", "Update load & funds", function(){
-    openSheet(truckForm());
-  }));
-  section.appendChild(loadCard);
-
-  var maintCard = h("div", "truckcard");
-  var maintHead = h("div", "maint-head");
-  add(maintHead, h("h3", null, "Maintenance log"));
-  if (state.maintenance.length){
-    var total = state.maintenance.reduce(function(s, m){ return s + m.costCents; }, 0);
-    add(maintHead, h("p", "mtotal num", fmtExact(total) + " total"));
-  }
-  maintCard.appendChild(maintHead);
-  if (!state.maintenance.length){
-    add(maintCard, h("p", "notset", "Nothing logged."));
-  } else {
-    var mlist = h("ul", "maint-list");
-    state.maintenance.slice().sort(function(a,b){return a.date<b.date?1:a.date>b.date?-1:b.id-a.id;}).slice(0, 8).forEach(function(entry){
-      var li = h("li");
-      var rowBtn = btn("rowbtn", null, function(){
-        openSheet(maintenanceForm(entry));
-      }, "Edit maintenance " + entry.type);
-      var grow = h("span", "grow");
-      add(grow, h("span", "name", entry.type),
-        h("span", "sub", fmtDate(entry.date) + (entry.note ? " · " + entry.note : "")));
-      rowBtn.appendChild(grow);
-      rowBtn.appendChild(h("span", "amt num", fmtExact(entry.costCents)));
-      li.appendChild(rowBtn);
-      mlist.appendChild(li);
-    });
-    maintCard.appendChild(mlist);
-  }
-  maintCard.appendChild(btn("dashed", "+ Log maintenance", function(){
-    openSheet(maintenanceForm(null));
-  }));
-  section.appendChild(maintCard);
-
-  if (QUICK_LINKS.length || (truck.payrollAdvisorName && truck.payrollAdvisorPhone)) section.appendChild(h("h3", "plainh3", "Links & contacts"));
-  var links = h("ul", "list");
-  QUICK_LINKS.forEach(function(link){
-    var li = h("li");
-    var a = h("a", "rowbtn");
-    a.href = link.href; a.target = "_blank"; a.rel = "noopener noreferrer";
-    a.setAttribute("aria-label", "Open " + link.label);
-    var grow = h("span", "grow");
-    add(grow, h("span", "linkname", link.label), h("span", "sub", link.sub));
-    add(a, grow, h("span", "ext", "↗"));
-    li.appendChild(a);
-    links.appendChild(li);
-  });
-  if (QUICK_LINKS.length) section.appendChild(links);
-
-  var contacts = h("ul", "list");
-  if (truck.payrollAdvisorName && truck.payrollAdvisorPhone){
-    var li = h("li");
-    var a = h("a", "rowbtn");
-    a.href = "tel:" + truck.payrollAdvisorPhone.replace(/[^0-9]/g, "");
-    a.setAttribute("aria-label", "Call " + truck.payrollAdvisorName);
-    var grow = h("span", "grow");
-    add(grow, h("span", "contactname", truck.payrollAdvisorName),
-      h("span", "sub", "Payroll advisor"));
-    add(a, grow, h("span", "linkval num", truck.payrollAdvisorPhone));
-    li.appendChild(a);
-    contacts.appendChild(li);
-  }
-  if (truck.payrollAdvisorName && truck.payrollAdvisorPhone) section.appendChild(contacts);
-
-  return section;
-}
 
 function render(){
   var main = document.getElementById("main");
@@ -2083,7 +1740,6 @@ function render(){
     } else if (page === "business"){
       main.appendChild(incomeSection());
       main.appendChild(billsSection("business", "Business"));
-      main.appendChild(truckSection(ov));
       main.appendChild(deductionsSection());
       main.appendChild(statementsSection("Business accounts", function(s2){
         return isBusinessAccount(s2) || s2.kind === "prime"; }));
@@ -2097,7 +1753,7 @@ function renderTabs(){
   var bar = document.getElementById("tabbar");
   bar.textContent = "";
   PAGES.forEach(function(p){
-    var b = btn(null, null, function(){ goTo(p.key); }, "Open " + p.label + " page");
+    var b = btn(null, null, function(){ goTo(p.key); });
     if (page === p.key) b.setAttribute("aria-current", "page");
     add(b, h("span", "bar-top"), icon(p.key, 24), h("span", "tlabel", p.label));
     bar.appendChild(b);
@@ -2107,6 +1763,10 @@ function goTo(next){
   page = next;
   render();
   window.scrollTo({top:0});
+  var label = PAGES.filter(function(p){return p.key===next;})[0].label;
+  announce(label);
+  var heading = document.querySelector("#main h1");
+  if (heading){ heading.setAttribute("tabindex","-1"); heading.focus({preventScroll:true}); }
 }
 
 /* ---------- Sheet & forms (same fields and checks as the app) ---------- */
@@ -2130,7 +1790,9 @@ function openSheet(formEl){
   var overlay = h("div", "overlay");
   overlay.setAttribute("role", "dialog");
   overlay.setAttribute("aria-modal", "true");
-  overlay.setAttribute("aria-label", "Form");
+  var title = formEl.querySelector("h2");
+  if (title){ title.id = "sheet-title"; overlay.setAttribute("aria-labelledby", "sheet-title"); }
+  document.body.style.overflow = "hidden";
   var sheet = h("div", "sheet");
   var grab = h("div", "grabber"); grab.setAttribute("aria-hidden", "true");
   sheet.appendChild(grab);
@@ -2152,6 +1814,7 @@ function openSheet(formEl){
 }
 function closeSheet(keepFocus){
   sheetOpen = false;
+  document.body.style.overflow = "";
   document.getElementById("sheet-root").textContent = "";
   if (!keepFocus && lastFocus && document.contains(lastFocus)) lastFocus.focus();
 }
@@ -2161,6 +1824,7 @@ document.addEventListener("keydown", function(e){
   else closeSettings();
 });
 function done(){
+  announce("Saved");
   saveState();
   closeSheet();
   render();
@@ -2296,21 +1960,9 @@ function incomeForm(entry){
       data.id = nextId(state.income);
       state.income.unshift(data);
       if (kind === "settlement"){
-        var st = settlementStats();
         var parts = ["Settlement logged: " + fmtExact(cents) + "."];
-        if (st.priorMedianCents || st.list.length > 1){
-          var med = median(st.list.slice(1,5).map(function(i){return i.amountCents;}));
-          if (med > 0) parts.push(Math.abs(Math.round((cents-med)/med*100)) + "% " +
-            (cents >= med ? "above" : "below") + " your recent median.");
-        }
         if (state.settings.taxPercent > 0)
           parts.push("Set aside " + fmtWhole(Math.round(cents * state.settings.taxPercent / 100)) + " for tax.");
-        var cov = coverage();
-        if (cov.items.length)
-          parts.push(cov.bankCents != null
-            ? (cov.safeCents >= 0 ? "Bills due before next settlement are covered."
-                                  : "Still short " + fmtWhole(-cov.safeCents) + " before next settlement.")
-            : fmtWhole(cov.dueCents) + " in bills due before next settlement.");
         noticeText = parts.join(" ");
         page = "overview";
       }
@@ -2579,100 +2231,6 @@ function statementForm(entry, presetAccount, presetKind){
     } : null);
 }
 
-function truckForm(){
-  var truck = state.truck;
-  var form = formShell("Update load & funds", function(showError){
-    var miles = milesInput.value.trim() === ""
-      ? null : wholeNumber(milesInput.value);
-    if (miles != null && (!Number.isInteger(miles) || miles < 0)){
-      showError("Miles left must be a whole number."); return;
-    }
-    var bond = dollarsToCents(bondInput.value);
-    var tire = dollarsToCents(tireInput.value);
-    var ef = dollarsToCents(efundInput.value);
-    if (bond == null || tire == null || ef == null){
-      showError("Fund amounts must be dollars and cents."); return;
-    }
-    truck.currentLoad = loadInput.value.trim() || null;
-    truck.milesLeft = miles;
-    truck.hoursLeft = hoursInput.value.trim() || null;
-    truck.nextStop = stopInput.value.trim() || null;
-    truck.performanceBondPaidCents = bond;
-    truck.tireFundYtdCents = tire;
-    truck.eFundCents = ef;
-    done();
-  });
-  var loadInput = textInput(truck.currentLoad || "",
-    {placeholder:"e.g. Springfield, MO → Dallas, TX", maxLength:200});
-  form.appendChild(field("Current load", loadInput, true));
-  var milesInput = textInput(
-    truck.milesLeft != null ? String(truck.milesLeft) : "",
-    {placeholder:"Miles", inputMode:"numeric"});
-  var hoursInput = textInput(truck.hoursLeft || "",
-    {placeholder:"Hours", maxLength:40});
-  var grid = h("div", "grid2");
-  add(grid, field("Miles left", milesInput), field("Hours left", hoursInput));
-  form.appendChild(grid);
-  var stopInput = textInput(truck.nextStop || "",
-    {placeholder:"City, truck stop, or delivery", maxLength:160});
-  form.appendChild(field("Next stop", stopInput));
-  var bondInput = textInput((truck.performanceBondPaidCents / 100).toFixed(2),
-    {inputMode:"decimal"});
-  var tireInput = textInput((truck.tireFundYtdCents / 100).toFixed(2),
-    {inputMode:"decimal"});
-  var efundInput = textInput((truck.eFundCents / 100).toFixed(2),
-    {inputMode:"decimal"});
-  var funds = h("div", "grid3 field");
-  funds.style.marginTop = "24px";
-  add(funds, field("Bond paid ($)", bondInput),
-    field("Tire fund YTD ($)", tireInput), field("E-Fund ($)", efundInput));
-  form.appendChild(funds);
-  return finishForm(form);
-}
-
-function maintenanceForm(entry){
-  var type = entry ? entry.type : "Oil change";
-  var form = formShell(entry ? "Edit maintenance" : "Log maintenance",
-    function(showError){
-      if (!dateInput.value){ showError("Pick the date it was done."); return; }
-      if (!typeInput.value.trim()){
-        showError("Say what kind of work it was."); return;
-      }
-      var cents = costInput.value.trim() === ""
-        ? 0 : dollarsToCents(costInput.value);
-      if (cents == null){ showError("That cost doesn't look right."); return; }
-      var data = {
-        date: dateInput.value, type: typeInput.value.trim(),
-        costCents: cents, note: noteInput.value.trim() || null
-      };
-      if (entry){
-        Object.keys(data).forEach(function(k){ entry[k] = data[k]; });
-      } else {
-        data.id = nextId(state.maintenance);
-        state.maintenance.unshift(data);
-      }
-      done();
-    });
-  var typeInput = textInput(type, {maxLength:80});
-  form.appendChild(chipGroup("What kind of work?", MAINTENANCE_TYPES, type,
-    function(v){ type = v; typeInput.value = v; }, true));
-  form.appendChild(field("Or type it your way", typeInput));
-  var dateInput = textInput(entry ? entry.date : todayKey(), {type:"date"});
-  var costInput = textInput(entry ? (entry.costCents / 100).toFixed(2) : "",
-    {placeholder:"0.00", inputMode:"decimal"});
-  var grid = h("div", "grid2");
-  add(grid, field("Date done", dateInput), field("Cost ($)", costInput));
-  form.appendChild(grid);
-  var noteInput = textInput(entry ? entry.note || "" : "", {maxLength:200});
-  form.appendChild(field("Notes (optional)", noteInput));
-  return finishForm(form,
-    entry ? "Delete this entry" : null,
-    entry ? function(){
-      state.maintenance = state.maintenance.filter(function(m){
-        return m.id !== entry.id;
-      });
-    } : null);
-}
 
 render();
 </script>

@@ -1,12 +1,11 @@
 # Money Overview Private
 
-A simple money overview built for weekly pay: what's left each month,
-which bills are due before your next settlement and whether your bank
-balance covers them, Personal/Family/Business bills, settlement median
-and trend, tax set-aside per settlement, buffer runway in weeks of
-bills, deductions, account balances, truck lease/funds, and a
-zero-based Budget tab that reconciles against your real bills and
-income (spent resets monthly, planned carries over).
+A clean money dashboard built for weekly pay: left after bills and
+tax, a plain stability verdict (Stable / Tight / Short), due next,
+buffer, Personal/Family/Business bills, past settlements only (no
+estimates), tax set-aside, deductions, account balances, and a
+zero-based Budget tab that auto-updates from your bills and past
+settlements. Full-screen and responsive on any screen size.
 
 This repository is the **public app shell**. It ships completely blank:
 no names, no bills, no balances, no accounts. Everything you enter is
@@ -41,7 +40,7 @@ First steps inside the app:
 
 1. Add your bills in Personal, Family, and Business.
 2. Tap **+ Money in** when income lands.
-3. Set your buffer goal and tax percentage on the Overview page.
+3. Set your buffer goal and tax percentage from the Dashboard.
 4. In Settings (gear, top right), tap **Back up to Google Drive**
    after setup, and again after big changes.
 
