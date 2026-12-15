@@ -248,12 +248,16 @@
   .backupcard .dashed{margin-top:8px}
   .backupcard .confirmrow{margin-top:12px}
   .backupcard .confirmrow .yes{background:var(--accent)}
+  .restore-side{position:fixed;right:max(env(safe-area-inset-right,0px),0px);top:50%;transform:translateY(-50%);z-index:45;
+    min-width:44px;min-height:96px;padding:12px 8px;border-radius:14px 0 0 14px;background:var(--accent);color:var(--on-accent);
+    font-size:14px;font-weight:700;letter-spacing:.02em;writing-mode:vertical-rl;box-shadow:0 4px 16px rgba(0,0,0,.25)}
+  .restore-side:active{opacity:.85}
 
   @media (prefers-reduced-motion:reduce){
     .bar>div{transition:none}
   }
   @media print{
-    nav.tabs,.overlay,.cta,.dashed,.textbtn{display:none!important}
+    nav.tabs,.overlay,.cta,.dashed,.textbtn,.restore-side{display:none!important}
     main{padding-bottom:24px}
     .card,.list,.buffer,.dedcard,.truckcard,.fund{border:1px solid var(--border)}
   }
@@ -262,6 +266,8 @@
 <body>
 <main id="main"></main>
 <nav class="tabs" aria-label="Money pages"><div class="inner" id="tabbar"></div></nav>
+<button type="button" class="restore-side" id="restore-side" aria-label="Restore from backup file">Restore</button>
+<input type="file" id="restore-side-input" accept=".json,application/json" hidden aria-label="Pick a Money backup file">
 <div id="sheet-root"></div>
 <script>
 "use strict";
@@ -684,18 +690,39 @@ function readRestoreFile(file){
       ? normalizeState(parsed.data ? parsed.data : parsed) : null;
     if (!restored){
       pendingRestore = null;
+      page = "overview";
       setBackupStatus("That file doesn't look like a Money backup. Pick the money-overview-backup file from Google Drive.", true);
       return;
     }
     pendingRestore = {data: restored, exportedAt: parsed.exportedAt || null};
     backupStatus = "";
+    page = "overview";
     render();
+    scrollToBackup();
   };
   reader.onerror = function(){
     setBackupStatus("Couldn't read that file. Try picking it again.", true);
   };
   reader.readAsText(file);
 }
+function scrollToBackup(){
+  var el = document.getElementById("backup-section");
+  if (el) el.scrollIntoView({block:"start"});
+}
+(function(){
+  var sideBtn = document.getElementById("restore-side");
+  var sideInput = document.getElementById("restore-side-input");
+  if (!sideBtn || !sideInput) return;
+  sideInput.addEventListener("change", function(){
+    if (sideInput.files && sideInput.files[0]) readRestoreFile(sideInput.files[0]);
+    sideInput.value = "";
+  });
+  sideBtn.addEventListener("click", function(){
+    if (page !== "overview"){ page = "overview"; render(); }
+    scrollToBackup();
+    sideInput.click();
+  });
+})();
 function fmtSavedAt(iso){
   var d = new Date(iso);
   if (isNaN(d.getTime())) return "";
@@ -705,6 +732,7 @@ function fmtSavedAt(iso){
 
 function backupSection(){
   var section = h("section", "block");
+  section.id = "backup-section";
   section.setAttribute("aria-label", "Backup");
   section.appendChild(sectionHeading("cloud", "Backup"));
   var card = h("div", "backupcard");
