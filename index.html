@@ -3,35 +3,25 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="color-scheme" content="light dark">
-<meta name="theme-color" media="(prefers-color-scheme: light)" content="#f7f8f5">
-<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101511">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0b0d0c">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' https://accounts.google.com; style-src 'unsafe-inline'; img-src 'self' data:; worker-src 'self'; manifest-src 'self'; connect-src 'self' https://www.googleapis.com https://accounts.google.com; frame-src https://accounts.google.com; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Money Overview">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="icon-192.png">
 <title>Money Overview Private</title>
 <style>
   :root{
-    color-scheme:light dark;
-    --bg:#f7f8f5; --surface:#ffffff; --text:#17211a; --dim:#5c6a60;
-    --border:#dde3da; --accent:#14632f; --on-accent:#ffffff;
-    --warn:#b45309; --danger:#b3261e; --radius:12px;
-    --nav-bg:rgba(255,255,255,.95);
-  }
-  @media (prefers-color-scheme:dark){
-    :root{
-      --bg:#101511; --surface:#1a211c; --text:#eef3ee; --dim:#9db0a2;
-      --border:#2c362e; --accent:#4cc38a; --on-accent:#0b2013;
-      --warn:#f0a35e; --danger:#ff8a80;
-      --nav-bg:rgba(26,33,28,.95);
-    }
+    color-scheme:dark;
+    --bg:#0b0d0c; --surface:#151816; --text:#f2f4f2; --dim:#a9b1ab;
+    --border:#262b28; --accent:#3dff7a; --on-accent:#041207;
+    --warn:var(--accent); --danger:var(--accent); --radius:12px;
+    --nav-bg:rgba(11,13,12,.94);
   }
   *{box-sizing:border-box}
   html{-webkit-text-size-adjust:100%}
@@ -48,6 +38,9 @@
   :focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:6px}
 
   main{max-width:672px;margin:0 auto;padding:0 20px calc(112px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  .brand{display:flex;align-items:center;justify-content:center;gap:10px;padding-top:28px}
+  .brand .mark{width:36px;height:36px;border-radius:10px;background:var(--surface);border:1px solid var(--border);display:flex;align-items:center;justify-content:center}
+  .brand .word{font-size:17px;font-weight:700;letter-spacing:-.01em}
   .snapshot{margin-top:28px;text-align:center;font-size:13px;color:var(--dim)}
 
   .hero{padding:24px 0 4px;text-align:center}
@@ -61,7 +54,7 @@
   .summary{margin-top:20px;overflow:hidden}
   .srow{display:flex;width:100%;align-items:center;gap:12px;padding:14px 20px;text-align:left;border-bottom:1px solid var(--border)}
   .srow.last{border-bottom:0}
-  .srow .ic{flex-shrink:0;color:var(--accent);display:flex}
+  .srow .ic{flex-shrink:0;color:var(--dim);display:flex}
   .srow .grow{flex:1;min-width:0}
   .srow .name{display:block;font-weight:500}
   .srow.strong .name{font-size:18px;font-weight:600}
@@ -75,7 +68,7 @@
 
   section.block{margin-top:32px}
   .shead{display:flex;align-items:center;gap:10px}
-  .shead .ic{color:var(--accent);display:flex}
+  .shead .ic{color:var(--dim);display:flex}
   .shead h2{font-size:18px;font-weight:600}
   .shead .right{margin-left:auto;font-size:18px;color:var(--dim)}
   .shead .right.bank{font-weight:600;color:var(--accent)}
@@ -107,7 +100,7 @@
   .paidbox[aria-checked="true"]{border-color:var(--accent);background:var(--accent);color:var(--on-accent)}
 
   .dashed{margin-top:12px;width:100%;min-height:44px;border-radius:16px;border:1px dashed var(--border);
-    padding:12px;font-weight:500;color:var(--accent)}
+    padding:12px;font-weight:500;color:var(--text)}
   .dashed:active{background:var(--surface)}
   .dashed:disabled{opacity:.4;cursor:default}
   .btnrow{margin-top:12px;display:grid;grid-template-columns:1fr 1fr;gap:8px}
@@ -115,18 +108,18 @@
 
   .buffer{margin-top:32px;background:var(--surface);border-radius:16px;padding:20px}
   .buffer .top{display:flex;align-items:center;gap:10px}
-  .buffer .ic{color:var(--accent);display:flex}
+  .buffer .ic{color:var(--dim);display:flex}
   .buffer h2{font-size:18px;font-weight:600}
   .buffer .amount{margin-left:auto;font-size:18px}
   .buffer .amount .goal{color:var(--dim)}
   .bar{margin-top:12px;height:12px;border-radius:999px;background:var(--border);overflow:hidden}
   .bar>div{height:100%;border-radius:999px;background:var(--accent);transition:width .3s ease}
   .bar.thin{margin-top:4px;height:8px}
-  .textbtn{margin-top:8px;min-height:44px;font-weight:500;color:var(--accent)}
+  .textbtn{margin-top:8px;min-height:44px;font-weight:600;color:var(--text);text-decoration:underline;text-underline-offset:3px}
 
   .phead{display:flex;align-items:center;gap:12px;padding-top:24px}
-  .phead .badge{flex-shrink:0;width:44px;height:44px;border-radius:12px;background:var(--accent);
-    color:var(--on-accent);display:flex;align-items:center;justify-content:center}
+  .phead .badge{flex-shrink:0;width:44px;height:44px;border-radius:12px;background:var(--surface);border:1px solid var(--border);
+    color:var(--dim);display:flex;align-items:center;justify-content:center}
   .phead .grow{flex:1;min-width:0}
   .phead h1{font-size:24px;font-weight:700;letter-spacing:-.01em;line-height:1.2}
   .phead .sub{font-size:14px;color:var(--dim)}
@@ -171,11 +164,11 @@
   .maint-list li:last-child{border-bottom:0}
   .maint-list .rowbtn{padding:12px 0;width:100%}
   .notset{margin-top:4px;color:var(--dim)}
-  .linkname{display:block;font-weight:600;color:var(--accent)}
+  .linkname{display:block;font-weight:600;color:var(--text)}
   .contactname{display:block;font-weight:600}
-  .linkval{font-weight:500;color:var(--accent);white-space:nowrap}
+  .linkval{font-weight:500;color:var(--text);white-space:nowrap}
   .ext{font-size:20px;color:var(--dim);line-height:1}
-  .openlink{flex-shrink:0;border-radius:999px;background:var(--bg);padding:8px 12px;font-weight:500;color:var(--accent)}
+  .openlink{flex-shrink:0;display:inline-flex;align-items:center;min-height:44px;border-radius:999px;background:var(--bg);padding:8px 12px;font-weight:600;color:var(--text)}
 
   details.history{margin-top:16px}
   details.history summary{min-height:44px;cursor:pointer;padding:8px 0;font-size:18px;font-weight:600}
@@ -183,7 +176,7 @@
 
   .delx{flex-shrink:0;width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:18px;color:var(--dim)}
   .confirm{display:flex;align-items:center;gap:8px}
-  .confirm .yes{min-height:44px;border-radius:999px;background:var(--danger);color:#fff;padding:0 12px;font-weight:500}
+  .confirm .yes{min-height:44px;border-radius:999px;background:var(--danger);color:var(--on-accent);padding:0 12px;font-weight:500}
   .confirm .keep{min-height:44px;padding:0 8px;font-weight:500;color:var(--dim)}
 
   nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:40;border-top:1px solid var(--border);
@@ -231,10 +224,10 @@
   .formerror{margin-top:12px;color:var(--danger)}
   .deletebtn{margin-top:16px;width:100%;padding:8px;font-weight:500;color:var(--danger);min-height:44px}
   .confirmrow{margin-top:16px;display:flex;gap:8px}
-  .confirmrow .yes{flex:1;border-radius:16px;background:var(--danger);color:#fff;padding:14px;font-weight:600;min-height:52px}
+  .confirmrow .yes{flex:1;border-radius:16px;background:var(--danger);color:var(--on-accent);padding:14px;font-weight:600;min-height:52px}
   .confirmrow .keep{flex:1;border-radius:16px;background:var(--bg);padding:14px;font-weight:500;min-height:52px}
   details.more{margin-top:20px}
-  details.more summary{min-height:44px;cursor:pointer;padding:8px 0;font-weight:500;color:var(--accent)}
+  details.more summary{min-height:44px;cursor:pointer;padding:8px 0;font-weight:600;color:var(--text)}
 
   .backupcard{margin-top:12px;background:var(--surface);border-radius:16px;padding:20px}
   .backupcard .savedline{font-weight:600;color:var(--accent)}
@@ -271,7 +264,7 @@
     .bar>div{transition:none}
   }
   @media print{
-    nav.tabs,.overlay,.cta,.dashed,.textbtn,.settings-side{display:none!important}
+    nav.tabs,.overlay,.cta,.dashed,.textbtn,.settings-side,.settingspanel{display:none!important}
     main{padding-bottom:24px}
     .card,.list,.buffer,.dedcard,.truckcard,.fund{border:1px solid var(--border)}
   }
@@ -443,6 +436,18 @@ function icon(name, size){
   return wrap;
 }
 
+function logoMark(){
+  var svg=document.createElementNS("http://www.w3.org/2000/svg","svg");
+  svg.setAttribute("viewBox","0 0 24 24");svg.setAttribute("width",22);svg.setAttribute("height",22);
+  svg.setAttribute("aria-hidden","true");
+  [[4,13,4,7],[10,9,4,11],[16,5,4,15]].forEach(function(r){
+    var el=document.createElementNS("http://www.w3.org/2000/svg","rect");
+    el.setAttribute("x",r[0]);el.setAttribute("y",r[1]);el.setAttribute("width",r[2]);
+    el.setAttribute("height",r[3]);el.setAttribute("rx",2);el.setAttribute("fill","var(--accent)");
+    svg.appendChild(el);
+  });
+  return svg;
+}
 /* DOM helper — text always goes through textContent. */
 function h(tag, cls, text){
   var el = document.createElement(tag);
@@ -942,6 +947,10 @@ function renderOverview(main, ov){
   var blankTotal = ov.sectionBlankCounts.family + ov.sectionBlankCounts.personal
     + ov.sectionBlankCounts.business;
 
+  var brand = h("div", "brand");
+  var mark = h("span", "mark"); mark.appendChild(logoMark());
+  add(brand, mark, h("span", "word", "Money Overview"));
+  main.appendChild(brand);
   var hero = h("section", "hero");
   add(hero, h("p", "label", "Left each month"));
   var big = h("p", "big num" + (ov.leftCents < 0 ? " negative" : ""), fmtWhole(ov.leftCents));
